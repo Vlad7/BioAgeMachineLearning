@@ -38,16 +38,29 @@ class ClusterBiologicalAgeEstimator:
         print("Training ages:")
         print(self.train_ages)
 
-        cluster_analisis = ClusterAnalysis()
+
 
         # Biomarkers sfs = selected feature set
-        self.train_data_scaled = cluster_analisis.scale(self.train_data.values)
-        self.test_data_scaled = cluster_analisis.scale(self.test_data.values)
+        self.train_data_scaled = self.scale(self.train_data.values)
+        self.test_data_scaled = self.scale(self.test_data.values)
 
         # train_ages_scaled = std_scaler.fit_transform(self.train_ages.values)
         # test_ages_scaled = std_scaler.fit_transform(self.test_ages.values)
         # self.train_data_sfs_scaled, self.test_data_sfs_scaled, self.train_ages_scaled, self.test_ages_scaled = (
         #    self.scale(self.train_data, self.test_data, self.train_ages, self.test_ages))
+
+    def scale (self, dataframe):
+        """Scaling method
+
+        :param dataframe: dataframe to scale
+        :return: scaled_data
+        """
+        # Scaling
+
+        std_scaler = StandardScaler()
+        data_scaled = std_scaler.fit_transform(dataframe)
+
+        return data_scaled
 
     def move_age_bin_column_to_after_age_position(self, data):
         """Move age bin column from the end to position after age
@@ -351,18 +364,7 @@ class ClusterAnalysis:
     def __init__ (self):
        pass
 
-    def scale (self, dataframe):
-        """Scaling method
 
-        :param dataframe: dataframe to scale
-        :return: scaled_data
-        """
-        # Scaling
-
-        std_scaler = StandardScaler()
-        data_scaled = std_scaler.fit_transform(dataframe)
-
-        return data_scaled
 
 
     ###################################################################
@@ -502,9 +504,9 @@ class ClusterAnalysis:
       
 
 
-    ###################################################################################################################
-    ######################################## Initialising centers for cmeans ##########################################
-    ###################################################################################################################
+    #####################################################################################################
+    ################################# Initialising centers for cmeans ###################################
+    #####################################################################################################
 
 
     def initialize_centers_kmeans_pp(self, data, num_clusters):
@@ -838,7 +840,7 @@ class ClusterAnalysis:
         plt.show()
 
 
-def load_dataset_with_biomarkers(provider, version, datasettype, sex, hight_correlated_features=False):
+def load_dataset_with_biomarkers(provider, version, datasettype, sex, hight_correlated_features):
     """Function for loading dataframe
 
            :param path: path to file with database
@@ -847,59 +849,20 @@ def load_dataset_with_biomarkers(provider, version, datasettype, sex, hight_corr
            :param datasettype: type of dataset
            """
 
-    path_to_dataset = fr'../datasets/{provider.name}/{version.name}/Excel/Filled empty/{datasettype.name.lower()}'
+    path_to_dataset = fr'../datasets/{provider.name}/{version.name}/Excel/Filled empty/{datasettype.name.lower()}_filled_empty_by_'
 
 
     # First attribute - age
     dataset_attributes = ['age']
-    method = "_filled_empty_by_"
 
-    if version == ie.GERONTOLOGY.NEW and datasettype == ie.DatasetType.Biochemistry:
-        # Add all attributes from biochemistry
-        if hight_correlated_features == False:
-            # Select feature labels that hight correlates with age
-            dataset_attributes.extend((ft.gerontology_biochemistry_both_versions))
-            dataset_attributes.extend((ft.gerontology_biochemistry_new_additionally))
+    features, method = fd.determine_features(version, datasettype, False)
 
-            print("All features: " + str(ft.gerontology_biochemistry_both_versions +
-                                         ft.gerontology_biochemistry_new_additionally))
-
-        method += "linear"
-
-    elif version == ie.GERONTOLOGY.NEW and datasettype == ie.DatasetType.Bones:
-        # Add all attributes from bones
-        dataset_attributes.extend((ft.gerontology_bones_all))
-
-        print("All features: " + str(ft.gerontology_bones_all))
-
-        method += "polynomial"
-
-    elif version == ie.GERONTOLOGY.NEW and datasettype == ie.DatasetType.Gemogramma:
-        # Add all attributes from gematology
-        if hight_correlated_features == False:
-            dataset_attributes.extend((ft.gerontology_gematology_all))
-            print("All features: " + str(ft.gerontology_gematology_all))
-
-        else:
-            # Select feature labels that hight correlates with age
-            dataset_attributes.extend(ft.gerontology_gematology_hight_correlation_with_age)
-            print("Selected features: " + str(ft.gerontology_gematology_hight_correlation_with_age))
-
-        method += "polynomial"
-
-
-    elif version == ie.NHANES.NHANES3_HDTrain and datasettype == ie.DatasetType.Biochemistry:
-        # Add all attributes from NHANES biochemistry
-        dataset_attributes.extend(ft.NHANES3_HDTrain_biochemistry_selected)
-
-        print("All features: " + str(ft.NHANES3_HDTrain_biochemistry_selected))
-
-        method += "polynomial"
+    dataset_attributes += features
 
     data = None
 
     path = path_to_dataset+method+"_method.xlsx"
-    print(path)
+
     try:
         data = pd.read_excel(path,
                                   sheet_name=sex.name,
@@ -949,17 +912,36 @@ def test_4():
 
     provider = ie.Provider.GERONTOLOGY
     version = ie.GERONTOLOGY.NEW
-    type = ie.DatasetType.Gemogramma
-    sex = ie.Sex.Male
+    type = ie.DatasetType.Bones
+    sex = ie.Sex.Female
 
     bio_age_estimating(provider, version, type, sex, False)
 
 def test_5():
 
+    provider = ie.Provider.GERONTOLOGY
+    version = ie.GERONTOLOGY.NEW
+    type = ie.DatasetType.Gemogramma
+    sex = ie.Sex.Male
+
+    bio_age_estimating(provider, version, type, sex, False)
+
+def test_6():
+
+    provider = ie.Provider.GERONTOLOGY
+    version = ie.GERONTOLOGY.NEW
+    type = ie.DatasetType.Gemogramma
+    sex = ie.Sex.Female
+
+    bio_age_estimating(provider, version, type, sex, False)
+
+def test_7():
+
     provider = ie.Provider.NHANES
     version = ie.NHANES.NHANES3_HDTrain
     type = ie.DatasetType.Biochemistry
     sex = ie.Sex.Male
+    bio_age_estimating(provider, version, type, sex, False)
 
 
 def bio_age_estimating(provider, version, type, sex, hcf):

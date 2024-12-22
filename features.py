@@ -26,12 +26,12 @@ gerontology_gematology_all=[
 gerontology_bones_all=['BMI',
                     'FRAX-all',
                     'FRAX-hip',
-                    'Lumbar spine',
-                    'Right femoral neck',
-                    'Left femoral neck',
-                    'Right proximal part of the femor',
-                    'Left proximal part of the femor',
-                    'Radius',
+                    'Lumbar spine BMD',
+                    'Right femoral neck BMD',
+                    'Left femoral neck BMD',
+                    'BMD of right proximal part of the femor',
+                    'BMD of left proximal part of the femor',
+                    'Radius 33% BMD',
                     'TBS'
 ]
 gerontology_biochemistry_both_versions=['AlT',

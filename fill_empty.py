@@ -10,6 +10,7 @@ import os
 
 import pca_lib as pl
 
+
 class TitleStatus(Enum):
     before = 1
     after = 2
@@ -30,9 +31,9 @@ def load_dataset(dataset_provider, dataset_version, dataset_type, attributes, se
     dataset_attributes = ['age']
     dataset_attributes.extend(attributes)
 
-    print("All features: " + str(attributes))
+    print("All features: " + str(dataset_attributes))
 
-    path = '../datasets/'+ dataset_provider +'/'+dataset_version + '/Excel/' + dataset_type + '.xlsx'
+    path = '../datasets/' + dataset_provider + '/' + dataset_version + '/Excel/' + dataset_type + '.xlsx'
 
     try:
         dataframe = pd.read_excel(path,
@@ -49,6 +50,7 @@ def load_dataset(dataset_provider, dataset_version, dataset_type, attributes, se
     except ValueError as e:
         print(f'ValueError: {e}. Check the sheet name or column names.')
         sys.exit(1)
+
 
 """
 def get_age_attribute_case(dataset_provider):
@@ -79,46 +81,44 @@ def select_biomarkers(dataframe, features_set):
     return dataframe
 """
 
+
 def print_title(dataframe, sheet_name="", status=""):
     """
         Print title and information about dataframe
     """
-    print('------------INFO DATAFRAME '+sheet_name.upper(), end=" ")
+    print('------------INFO DATAFRAME ' + sheet_name.upper(), end=" ")
 
-    if status=="after":
-        print('('+status+')', end="")
+    if status == "after":
+        print('(' + status + ')', end="")
 
     print('------------')
 
-    print('SIZE: ', dataframe.size)                   # Size rows * columns
-    print('ROWS: ', dataframe.shape[0])               # Rows number
-    print('ISNULL: ', dataframe.isnull().sum().sum()) # Number of null elements
+    print('SIZE: ', dataframe.size)  # Size rows * columns
+    print('ROWS: ', dataframe.shape[0])  # Rows number
+    print('ISNULL: ', dataframe.isnull().sum().sum())  # Number of null elements
 
 
 def select_ages(dataframe, sheet_name="", age_lower=None, age_upper=None):
-
     """
         Remove ages with empty values
         Remove rows with ages lover selected and upper selected
         Sort dataset by age
     """
 
-    dataframe = dataframe.dropna(subset=['age']) # Remove rows, where age is missing value corner
+    dataframe = dataframe.dropna(subset=['age'])  # Remove rows, where age is missing value corner
 
-    print_title(dataframe, sheet_name, TitleStatus.before.name) # Print title and information about dataframe
+    print_title(dataframe, sheet_name, TitleStatus.before.name)  # Print title and information about dataframe
 
-    dataframe = dataframe.drop(dataframe[dataframe['age'] < age_lower].index) # Remove lower selected age
-    dataframe = dataframe.drop(dataframe[dataframe['age'] > age_upper].index) # Remove upper selected age
-
+    dataframe = dataframe.drop(dataframe[dataframe['age'] < age_lower].index)  # Remove lower selected age
+    dataframe = dataframe.drop(dataframe[dataframe['age'] > age_upper].index)  # Remove upper selected age
 
     dataframe = dataframe.dropna(thresh=8)  #  Используется в pandas для удаления строк из DataFrame,
-                                            #  которые имеют меньше заполненных  (не NaN) значений,
-                                            #  чем указанное пороговое значение (thresh=8).
+    #  которые имеют меньше заполненных  (не NaN) значений,
+    #  чем указанное пороговое значение (thresh=8).
 
     dataframe = dataframe.sort_values(by='age')
 
     return dataframe
-    
 
 
 def fill_empty(dataframe, method='polynomial'):
@@ -149,15 +149,14 @@ def fill_empty(dataframe, method='polynomial'):
         dataframe = dataframe.ffill()
         dataframe = dataframe.bfill()
 
-
     dataframe = dataframe.sort_index()
     dataframe = dataframe.sample(frac=1).reset_index(drop=True)
     dataframe = dataframe.reset_index(drop=True)
 
-    dataframe = dataframe.sort_values(by='age')                 # !!!!!!!!!!!!!!!
-
+    dataframe = dataframe.sort_values(by='age')  # !!!!!!!!!!!!!!!
 
     return dataframe
+
 
 def print_dataset(dataframe):
     pd.set_option('display.max_rows', 10)
@@ -167,20 +166,16 @@ def print_dataset(dataframe):
     pd.set_option('display.precision', 3)
     print(dataframe)
 
+
 def create_filled(provider, version, type, sex, age_lower, age_upper):
-    features_all, features_selected = fd.determine_features_all_and_features_selected(version, type)
-    dataframe = load_dataset(provider.name, version.name, type.name.lower(), features_selected, sex.name)
+    features, method = fd.determine_features(version, type)
+    dataframe = load_dataset(provider.name, version.name, type.name.lower(), features, sex.name)
     #selected_biochemical_dataset = select_biomarkers(dataframe, features_selected)
     selected_by_ages = select_ages(dataframe, sex.name, age_lower, age_upper)
 
-    filled_empty = None
-    filled_type = ""
-    if provider == di.Provider.GERONTOLOGY and version == di.GERONTOLOGY.NEW and type==di.DatasetType.Biochemistry:
-        filled_empty = fill_empty(selected_by_ages, 'linear')
-        filled_type = 'linear'
-    else:
-        filled_empty = fill_empty(selected_by_ages, 'polynomial')
-        filled_type = 'polynomial'
+    filled_empty = fill_empty(selected_by_ages, method)
+    filled_type = method
+
     print_title(dataframe, sex.name, TitleStatus.after.name)
     print_dataset(filled_empty)
 
@@ -189,7 +184,6 @@ def create_filled(provider, version, type, sex, age_lower, age_upper):
 
     if os.path.exists(file_path):
         print("Файл существует.")
-
 
         # Читаем файл, чтобы добавить новый лист
         with pd.ExcelWriter(file_path, engine="openpyxl", mode="a", if_sheet_exists='replace') as writer:
@@ -216,14 +210,9 @@ def create_filled(provider, version, type, sex, age_lower, age_upper):
              sheet_name='Biochemistry', index=False)"""
 
 
-
-
-
-
 def test_1():
-
-    provider = di.Provider.NHANES           #May be GERONTOLOGY, KNHANES or NHANES
-    version = di.NHANES.NHANES3_HDTrain     # for institute of gerontology, except for old or new biochemical database
+    provider = di.Provider.NHANES  #May be GERONTOLOGY, KNHANES or NHANES
+    version = di.NHANES.NHANES3_HDTrain  # for institute of gerontology, except for old or new biochemical database
     type = di.DatasetType.Biochemistry
     sex = di.Sex.Male
     age_lower = 20
@@ -232,7 +221,26 @@ def test_1():
     create_filled(provider, version, type, sex, age_lower, age_upper)
 
 def test_2():
+    provider = di.Provider.GERONTOLOGY
+    version = di.GERONTOLOGY.NEW
+    type = di.DatasetType.Bones
+    sex = di.Sex.Male
+    age_lower = 40
+    age_upper = 85
 
+    create_filled(provider, version, type, sex, age_lower, age_upper)
+
+def test_3():
+    provider = di.Provider.GERONTOLOGY
+    version = di.GERONTOLOGY.NEW
+    type = di.DatasetType.Bones
+    sex = di.Sex.Female
+    age_lower = 40
+    age_upper = 92
+
+    create_filled(provider, version, type, sex, age_lower, age_upper)
+
+def test_4():
     provider = di.Provider.GERONTOLOGY
     version = di.GERONTOLOGY.NEW
     type = di.DatasetType.Gemogramma
@@ -242,8 +250,8 @@ def test_2():
 
     create_filled(provider, version, type, sex, age_lower, age_upper)
 
-def test_3():
 
+def test_5():
     provider = di.Provider.GERONTOLOGY
     version = di.GERONTOLOGY.NEW
     type = di.DatasetType.Gemogramma
@@ -253,8 +261,8 @@ def test_3():
 
     create_filled(provider, version, type, sex, age_lower, age_upper)
 
-def test_4():
 
+def test_6():
     provider = di.Provider.GERONTOLOGY
     version = di.GERONTOLOGY.NEW
     type = di.DatasetType.Biochemistry
@@ -264,17 +272,8 @@ def test_4():
 
     create_filled(provider, version, type, sex, age_lower, age_upper)
 
-def test_4():
 
-    provider = di.Provider.GERONTOLOGY
-    version = di.GERONTOLOGY.NEW
-    type = di.DatasetType.Biochemistry
-    sex = di.Sex.Both_sexes
-    age_lower = 20
-    age_upper = 79
 
-    create_filled(provider, version, type, sex, age_lower, age_upper)
 
-    
+
 test_1()
-
