@@ -56,123 +56,15 @@ class ClusterBiologicalAgeEstimator:
         self.clustering_type = clustering_type
         self.validation = validation
 
-        if validation == Validation.simple:
-            self.run_simple_validation()
-
-        elif validation == Validation.cross_validation:
-            self.run_cross_validation()
-            return  # important
-
-        self._prepare_validation_split()
-        """
         # 1. Валидация
-        
+        self._prepare_validation_split()
 
-        # 2. Масштабирование
-        self._scale_data()
-
-        # 3. Обучение выбранной кластеризацией
-        self._train_clustering_model()
-
-        # 4. Оценка на тесте
-        self._evaluate()
-        if validation == Validation.simple:
-            # Split dataset on train and test datasets with ages accordingly
-            self.train_data, self.test_data, self.train_ages, self.test_ages = (
-                self.split_on_train_and_test_datasets(dataframe, age_bins=True))
-        elif validation == Validation.cross_validation:
-            self.cross_validate_cluster_model()
-        # Print train data with selected features
-        print("Training data:")
-        print(self.train_data)
-
-        # Train ages
-        print("Training ages:")
-        print(self.train_ages)
-
-        #ages = dataframe['age']  # Сохраняем колонку в отдельную переменную
-        #df_no_age = dataframe.drop(columns=['age'])  # Убираем Age из датафрейма
-
-        #std_scaler = StandardScaler()
-        #scaled = std_scaler.fit_transform(df_no_age)
-
-        # Biomarkers scaled
-        std_scaler = StandardScaler()
-
-        # Лучше использовать один и тот же Scaler
-        self.train_data_scaled = std_scaler.fit_transform(self.train_data.values)
-        self.test_data_scaled = std_scaler.fit_transform(self.test_data.values)
-
-        pc.plot_pca(self.train_data_scaled)
-
-        self.ClAnalysis = ca.ClusterAnalysis()
-
-        clustering_interface = ci.ClusteringInterface()
-
-        if clustering_type == ClusteringType.k_means:
-
-            self.ClAnalysis.elbow(self.train_data_scaled, range(1,11,1))
-
-            clusters_num = clustering_interface.kmeans_clustering_input()
-            centers, labels = self.ClAnalysis.kmeans_clustering(self.train_data_scaled, clusters_num) # Кластеризація на даних тренувальної вибірки
-
-            pc.plot_pca(self.train_data_scaled, labels, centers,show_indexes=False,ages=None, gradient=False)
-
-            clusters_bio_age_dict = self.biological_age_of_clusters(centers, labels)
-
-            self.test_ages = self.test_ages.reset_index(drop=True)
-
-            MAE = self.evaluate_on_test_kmeans(self.test_data_scaled, self.test_ages, clusters_bio_age_dict, centers)
-
-            print(MAE)
-
-        elif clustering_type == ClusteringType.c_means:
-            clusters_num = clustering_interface.cmeans_clustering_input()
-            centers, u = self.ClAnalysis.cmeans_clustering(self.train_data_scaled,
-                                                                clusters_num)  # Кластеризація на даних тренувальної вибірки
-            pc.plot_pca(self.train_data_scaled, u, centers,show_indexes=False,ages=None, gradient=False)
-
-
-            clusters_bio_age_dict = self.clusters_bio_age_c_means_handmade(self.train_ages, u)
-            clusters_bio_age_dict_AI = self.clusters_bio_age_c_means(self.train_ages, u)
-
-            print(clusters_bio_age_dict_AI)
-            clusters_bio_age = [clusters_bio_age_dict_AI[key] for key in sorted(clusters_bio_age_dict_AI.keys())]
-       
-                    centers: numpy array shape (C, n_features) - центры кластеров в признаковом пространстве
-           
-            centers = np.asarray(centers)  # (C, F)
-
-
-            self.test_ages = self.test_ages.reset_index(drop=True)
-
-            MAE = self.evaluate_on_test(self.test_data_scaled, self.test_ages, clusters_bio_age, centers, 3, False)
-           
-            print(MAE)
-            MAE = 0
-            for index in range(len(self.test_data_scaled)):
-                age = self.biol_age(self.test_data_scaled[index], clusters_bio_age_dict, centers)
-                age_target = self.test_ages[index]
-                MAE += abs(age - age_target)
-                print(age)
-
-            MAE = MAE / len(self.test_data_scaled)
-            #print(MAE)
-        #for index, row in self.test_data_scaled.iterrows():
-        #    age = self.biol_age(row, bio_age, centers)
-        #    print(age)
-        # ClAnalysisBiochemistryBoth.cmeans_factory()
         # ClAnalysisMale.minimal_spanning_tree_clustering()
 
-        # train_ages_scaled = std_scaler.fit_transform(self.train_ages.values)
-        # test_ages_scaled = std_scaler.fit_transform(self.test_ages.values)
-        # self.train_data_sfs_scaled, self.test_data_sfs_scaled, self.train_ages_scaled, self.test_ages_scaled = (
-        #    self.scale(self.train_data, self.test_data, self.train_ages, self.test_ages))
 
-        # print(len(self.train_data_selected_features))
+
+
         """
-
-    """
     def scale(self, data):
         # Scaling
 
@@ -183,9 +75,13 @@ class ClusterBiologicalAgeEstimator:
         return scaled
     """
     def _scale_data(self):
+        # 2. scaling
+
         self.scaler = StandardScaler()
         self.train_data_scaled = self.scaler.fit_transform(self.train_data.values)
         self.test_data_scaled = self.scaler.transform(self.test_data.values)
+
+
 
     """
     def _train_clustering_model(self):
@@ -275,19 +171,23 @@ class ClusterBiologicalAgeEstimator:
 
         return train_df, test_df
 
-    def _prepare_validation_split(self):
-        if self.validation == Validation.simple:
-            self.train_data, self.test_data, self.train_ages, self.test_ages = \
-                self.split_on_train_and_test_datasets(self.dataframe, age_bins=True)
 
-        elif self.validation == Validation.cross_validation:
-            self.cross_validate_cluster_model()
-            # cross-validation не требует тренировки на одном сплите
-            # Можно остановить выполнение здесь
-            return
     ###################################################################################################################
     ####################################################### VALIDATION ################################################
     ###################################################################################################################
+
+    def _prepare_validation_split(self):
+        if self.validation == Validation.simple:
+            self.run_simple_validation()
+
+        elif self.validation == Validation.cross_validation:
+            self.run_cross_validation()
+            # cross-validation не требует тренировки на одном сплите
+            # Можно остановить выполнение здесь
+            return # important
+
+
+
     def run_simple_validation(self):
         # 1. train/test split
         (self.train_data,
@@ -296,16 +196,21 @@ class ClusterBiologicalAgeEstimator:
          self.test_ages) = self.split_on_train_and_test_datasets(
             self.dataframe, age_bins=True
         )
+        # 2. Масштабирование
+        """
+        ## Print train data with selected features
+        print("Training data:")
+        print(self.train_data)
 
-        # 2. scaling
-        scaler = StandardScaler()
-        self.train_data_scaled = scaler.fit_transform(self.train_data)
-        self.test_data_scaled = scaler.transform(self.test_data)
+        # Train ages
+        print("Training ages:")
+        print(self.train_ages)"""
+
+        self._scale_data(self.train_data, self.test_data)
 
         pca = pca_complex.plot_pca(self.train_data_scaled, None)
         # 3. кластеризация и предсказания
         self._train_clustering_model()  #self.train_data_scaled)
-
 
         # 4. оценка
         self._evaluate()
@@ -317,8 +222,9 @@ class ClusterBiologicalAgeEstimator:
     # def evaluate_on_test_kmeans(self, test_X, test_ages, cluster_ages, centers, return_preds=False):
     def run_cross_validation(self, folds=5):
         df = self.dataframe
-        X = df.drop(columns=["age"]).values
-        ages = df["age"].values
+        X = df.drop(columns=["age"]).values # Убираем Age из датафрейма
+        ages = df["age"].values # Сохраняем колонку в отдельную переменную
+
 
         results = self.cross_validate_cluster_model(X, ages, folds=folds)
 
@@ -360,6 +266,8 @@ class ClusterBiologicalAgeEstimator:
 
             pca = pca_complex.plot_pca(self.train_data_scaled, None)
             # 3. кластеризация и предсказания
+            # 3. Обучение выбранной кластеризацией
+            # old self._train_clustering_model()
             self._train_clustering_model(C)  # self.train_data_scaled)
 
             # 4. оценка
@@ -939,6 +847,7 @@ class ClusterBiologicalAgeEstimator:
         self.centers, self.u = \
             self.ClAnalysis.cmeans_clustering(self.train_data_scaled, clusters_num)
 
+        """centers: numpy array shape (C, n_features) - центры кластеров в признаковом пространстве"""
         clusters_bio_age_dict_AI = self.clusters_bio_age_c_means(self.train_ages, self.u,m)
         self.clusters_bio_age = [clusters_bio_age_dict_AI[k] for k in sorted(clusters_bio_age_dict_AI)]
 
