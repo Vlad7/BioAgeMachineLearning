@@ -5,75 +5,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="2e56020f-939b-4fa1-8d2c-5aea2b22e9ea" name="Changes" comment="Before refactoring ClusterAnalysis.py">
-      <change afterPath="$PROJECT_DIR$/DBSCAN.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/GK.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/HClustering.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/HDBSCAN.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/HDivisimClustering.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/cases.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/cluster_analysis.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/clustering_interfaces.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/main2.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pre_processed_dataset_loader.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/preprocessor" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/scaler.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.name" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.name" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/GClustering.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/GClustering.iml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ClusterAnalysis.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_biological_age_estimator.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/PCA.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/biological_age_estimator.py" beforeDir="false" afterPath="$PROJECT_DIR$/biological_age_estimator.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/biomarkers_selector.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/biomarkers_selector.vsdx" beforeDir="false" afterPath="$PROJECT_DIR$/biomarkers_selector.vsdx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dataset_info.py" beforeDir="false" afterPath="$PROJECT_DIR$/dataset_info.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/features.py" beforeDir="false" afterPath="$PROJECT_DIR$/features.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/features_determinator.py" beforeDir="false" afterPath="$PROJECT_DIR$/features_determinator.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/fill_empty.py" beforeDir="false" afterPath="$PROJECT_DIR$/fill_empty.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pca_lib.py" beforeDir="false" afterPath="$PROJECT_DIR$/pca_complex.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/~$$biomarkers_selector.~vsdx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/~$Опис.docx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/~$яснення.docx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Внести корективи на майбутнє.docx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація.rar" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/1.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/ClusterAnalysis.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/HClustering.ipynb" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/KMeans.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/KMeans_manhattan.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/PCA.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/README.md" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/biological_age_estimator.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/1.xls" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/Correlation matrix.stw" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/Imported.stw" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/biochemistry_749 чол. + кореляційна матриця.xls" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/biochemistry_filled_empty_by_polynomial_method_3.xlsx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/biochemistry_sorted.xls" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/biochemistry_sorted.xlsx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/bones_filled_empty_by_polynomial_method_3.xlsx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_1.xls" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_filled_empty_by_polynomial_method [3].xlsx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_filled_empty_by_polynomial_method.xlsx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_filled_empty_by_polynomial_method_3.xls" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_filled_empty_by_polynomial_method_3.xlsx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_filled_polynomial.xlsx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_sorted_biomarker_columns_2.xlsx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/~$gemogramma_sorted_biomarker_columns_2.xlsx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/features.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/fill_empty_polinomial (female).py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/fill_empty_polinomial.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/fill_empty_polinomial_biochemistry.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/gemogramma_filled_polynomial.xlsx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/main.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/test.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/test_s.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/Документація/DBSCAN clastering.docx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/Документація/Minimal spanning tree.docx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/Документація/Опис (відновлено автоматично).docx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/Документація/Опис алгоритму k-means та c-means.docx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Кластеризація/Документація/Опис.docx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Пояснення.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Пояснення.docx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cluster_biological_age_estimator.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_biological_age_estimator.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
