@@ -1,17 +1,25 @@
+"""Module with enums of provider, version, dataset type and sex"""
+
 from enum import Enum
 
+#Dataset 
 class Provider(Enum):
+    """Dataset provider - dataset provider name
+
+    Three types of provider:
+        - GERONTOLOGY - Institute of gerontology;
+        - KNHANES - Korea National Health and Nutrition Examination Survey;
+        - NHANES - National Health and Nutrition Examination Survey.
     """
-        Dataset provider - name from who dataset
-    """
+
     GERONTOLOGY = 1
     KNHANES = 2
     NHANES = 3
 
+#datasets = {GERONTOLOGY: 'gematology',} #???
 
 class NHANES(Enum):
-    """
-        NHANES - version of NHANES dataset
+    """Versions of NHANES dataset
     """
     NHANES3 = 1
     NHANES3_HDTrain = 2
@@ -19,28 +27,24 @@ class NHANES(Enum):
 
 
 class GERONTOLOGY(Enum):
-    """
-        GERONTOLOGY - version of Institute of gerontology dataset
+    """GERONTOLOGY - versions of Institute of gerontology dataset
     """
     NEW = 1
     OLD = 2
 
 
 class DatasetType(Enum):
-    """
-        Type of data in dataset
-    """
+    """Type of data in dataset"""
     Antropometry = 1
     Biochemistry = 2
     Bones = 3
-    Gemogramma = 4
+    Gemogramma = 4 #Gematology
 
 
 
 class Sex(Enum):
+    """Sex of humans (persons) on dataset sheet in dataset
     """
-        Dataset sex of humans on database sheet
-    """
-    Male = 1
+    Male = 1     #1-Both?
     Female = 2
-    Both_sexes = 3
+    Both_sexes = 3 #Both or Male?

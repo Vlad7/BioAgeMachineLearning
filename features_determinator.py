@@ -10,7 +10,7 @@ def determine_NHANES_HDTrain_features(type, is_hight_correlated_with_age_feature
     elif type == di.DatasetType.Biochemistry:
         # Add all attributes from NHANES biochemistry
         #features = ft.features_NHANES3_HDTrain_biochemistry_all
-        features = ft.NHANES3_HDTrain_biochemistry_selected
+        features = ft.NHANES_NHANES3_HDTrain_biochemistry_selected
 
         print("All features: " + str(features))
 
@@ -24,14 +24,12 @@ def determine_features_of_GERONTOLOGY_NEW_BIOCHEMISTRY(is_hight_correlated_with_
 
     method = "linear"
 
-    # Add all attributes from biochemistry
+    
     if is_hight_correlated_with_age_features == False:
+        # Add all attributes from biochemistry
         features = ft.gerontology_biochemistry_both_versions
+        
         features += ft.gerontology_biochemistry_new_additionally
-
-
-        # Select feature labels that hight correlates with age
-
 
         print("All features: " + str(features))
 
@@ -55,7 +53,7 @@ def determine_features_of_GERONTOLOGY_NEW_BONES(is_hight_correlated_with_age_fea
     return features, method
 
 
-def determine_features_of_GERONTOLOGY_NEW_GEMOGRAMMA(is_hight_correlated_with_age_features):
+def determine_features_of_GERONTOLOGY_NEW_GEMOGRAMMA(is_hight_correlated_with_age_features=False):
 
     method = "polynomial"
 
@@ -75,7 +73,7 @@ def determine_features_of_GERONTOLOGY_NEW_GEMOGRAMMA(is_hight_correlated_with_ag
 
 
 
-def determine_features_of_GERONTOLOGY_NEW(type, is_hight_correlated_with_age_features):
+def determine_GERONTOLOGY_NEW_features(type, is_hight_correlated_with_age_features):
 
     if type == di.DatasetType.Antropometry:
         pass
@@ -94,21 +92,38 @@ def determine_features_of_GERONTOLOGY_NEW(type, is_hight_correlated_with_age_fea
         return features, method
 
 
-def determine_features(version, type, is_hight_correlated_with_age_features=False):
+def determine_features_and_method(provider, version, type, is_hight_correlated_with_age_features=False):
+    """Determine features based on provider, versionm, type, is_hight_correlated_with_age attributes
 
+    :param version: 
+    :param type:
+    :param is_hight_correlated_with_age_features:
+    :return:
+    
+    !!!!!!!!!For future add provider and version
+    """
     features = None
     method = ""
-
-    if version == di.NHANES.NHANES3_HDTrain:
-        features, method = (
-            determine_NHANES_HDTrain_features(type, is_hight_correlated_with_age_features))
-
-    elif version == di.GERONTOLOGY.NEW:
-        features, method = (
-            determine_features_of_GERONTOLOGY_NEW(type, is_hight_correlated_with_age_features))
+    
+    if provider == di.Provider.NHANES:
+        if version == di.NHANES.NHANES3_HDTrain:
+            features, method = (
+                determine_NHANES_HDTrain_features(type, is_hight_correlated_with_age_features))
 
 
+    elif provider == di.Provider.GERONTOLOGY:
+        if version == di.GERONTOLOGY.NEW:
+            features, method = (
+                determine_GERONTOLOGY_NEW_features(type, is_hight_correlated_with_age_features))
+
+    elif provider == di.Provider.KNHANES:
+        pass
+    else:
+        pass
+
+    print("All features: " + str(features))
     return features, method
+
 
 
 

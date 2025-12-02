@@ -4,12 +4,76 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="2e56020f-939b-4fa1-8d2c-5aea2b22e9ea" name="Changes" comment="">
+    <list default="true" id="2e56020f-939b-4fa1-8d2c-5aea2b22e9ea" name="Changes" comment="Before refactoring ClusterAnalysis.py">
+      <change afterPath="$PROJECT_DIR$/DBSCAN.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/GK.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/HClustering.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/HDBSCAN.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/HDivisimClustering.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/cases.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/cluster_analysis.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/clustering_interfaces.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/main2.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/pre_processed_dataset_loader.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/preprocessor" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/scaler.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/.name" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.name" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/GClustering.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/GClustering.iml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ClusterAnalysis.py" beforeDir="false" afterPath="$PROJECT_DIR$/ClusterAnalysis.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ClusterAnalysis.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_biological_age_estimator.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PCA.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/biological_age_estimator.py" beforeDir="false" afterPath="$PROJECT_DIR$/biological_age_estimator.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/biomarkers_selector.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/biomarkers_selector.vsdx" beforeDir="false" afterPath="$PROJECT_DIR$/biomarkers_selector.vsdx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dataset_info.py" beforeDir="false" afterPath="$PROJECT_DIR$/dataset_info.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/features.py" beforeDir="false" afterPath="$PROJECT_DIR$/features.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/features_determinator.py" beforeDir="false" afterPath="$PROJECT_DIR$/features_determinator.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/fill_empty.py" beforeDir="false" afterPath="$PROJECT_DIR$/fill_empty.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pca_lib.py" beforeDir="false" afterPath="$PROJECT_DIR$/pca_complex.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/~$$biomarkers_selector.~vsdx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/~$Опис.docx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/~$яснення.docx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Внести корективи на майбутнє.docx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація.rar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/1.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/ClusterAnalysis.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/HClustering.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/KMeans.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/KMeans_manhattan.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/PCA.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/README.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/biological_age_estimator.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/1.xls" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/Correlation matrix.stw" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/Imported.stw" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/biochemistry_749 чол. + кореляційна матриця.xls" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/biochemistry_filled_empty_by_polynomial_method_3.xlsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/biochemistry_sorted.xls" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/biochemistry_sorted.xlsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/bones_filled_empty_by_polynomial_method_3.xlsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_1.xls" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_filled_empty_by_polynomial_method [3].xlsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_filled_empty_by_polynomial_method.xlsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_filled_empty_by_polynomial_method_3.xls" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_filled_empty_by_polynomial_method_3.xlsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_filled_polynomial.xlsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/gemogramma_sorted_biomarker_columns_2.xlsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/datasets/~$gemogramma_sorted_biomarker_columns_2.xlsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/features.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/fill_empty_polinomial (female).py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/fill_empty_polinomial.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/fill_empty_polinomial_biochemistry.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/gemogramma_filled_polynomial.xlsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/main.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/test.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/test_s.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/Документація/DBSCAN clastering.docx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/Документація/Minimal spanning tree.docx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/Документація/Опис (відновлено автоматично).docx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/Документація/Опис алгоритму k-means та c-means.docx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Кластеризація/Документація/Опис.docx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Пояснення.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Пояснення.docx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -17,8 +81,8 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="FileEditorManager">
-    <leaf>
-      <file leaf-file-name="features_determinator.py" pinned="false" current-in-tab="true">
+    <leaf SIDE_TABS_SIZE_LIMIT_KEY="300">
+      <file pinned="false" current-in-tab="true">
         <entry file="file://$PROJECT_DIR$/features_determinator.py">
           <provider selected="true" editor-type-id="text-editor">
             <state>
@@ -41,20 +105,9 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
-  <component name="GitHubPullRequestSearchHistory">{
-  &quot;lastFilter&quot;: {
-    &quot;state&quot;: &quot;OPEN&quot;,
-    &quot;assignee&quot;: &quot;Vlad7&quot;
-  }
-}</component>
-  <component name="GithubPullRequestsUISettings">{
-  &quot;selectedUrlAndAccountId&quot;: {
-    &quot;url&quot;: &quot;https://github.com/Vlad7/GClustering.git&quot;,
-    &quot;accountId&quot;: &quot;1ee94769-af73-4236-977d-394b2d2924fc&quot;
-  }
-}</component>
   <component name="ProjectColorInfo">{
-  &quot;associatedIndex&quot;: 1
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 5
 }</component>
   <component name="ProjectFrameBounds" extendedState="6">
     <option name="x" value="15" />
@@ -69,17 +122,7 @@
     </navigator>
     <panes>
       <pane id="Scope" />
-      <pane id="ProjectPane">
-        <subPane>
-          <expand>
-            <path>
-              <item name="ClusterAnalysis.py" type="b2602c69:ProjectViewProjectNode" />
-              <item name="GClustering" type="462c0819:PsiDirectoryNode" />
-            </path>
-          </expand>
-          <select />
-        </subPane>
-      </pane>
+      <pane id="ProjectPane" />
     </panes>
   </component>
   <component name="ProjectViewState">
@@ -88,38 +131,23 @@
   </component>
   <component name="PropertiesComponent">{
   &quot;keyToString&quot;: {
-    &quot;Python.ClusterAnalysis.executor&quot;: &quot;Run&quot;,
-    &quot;Python.fill_empty (1).executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;Python tests.Doctests in _pca.executor&quot;: &quot;Run&quot;,
+    &quot;Python.DBSCAN.executor&quot;: &quot;Run&quot;,
+    &quot;Python.GK.executor&quot;: &quot;Run&quot;,
+    &quot;Python.HClustering.executor&quot;: &quot;Run&quot;,
+    &quot;Python.HDBSCAN.executor&quot;: &quot;Run&quot;,
+    &quot;Python.HDivisimClustering.executor&quot;: &quot;Run&quot;,
+    &quot;Python.cluster_biological_age_estimator (1).executor&quot;: &quot;Run&quot;,
+    &quot;Python.cluster_biological_age_estimator.executor&quot;: &quot;Run&quot;,
+    &quot;Python.main.executor&quot;: &quot;Debug&quot;,
+    &quot;Python.tests.executor&quot;: &quot;Run&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;old__school&quot;
+    &quot;git-widget-placeholder&quot;: &quot;old__school&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable&quot;
   }
 }</component>
-  <component name="RunManager" selected="Python.ClusterAnalysis">
-    <configuration name="ClusterAnalysis" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
-      <module name="GClustering" />
-      <option name="ENV_FILES" value="" />
-      <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="PARENT_ENVS" value="true" />
-      <envs>
-        <env name="PYTHONUNBUFFERED" value="1" />
-      </envs>
-      <option name="SDK_HOME" value="" />
-      <option name="SDK_NAME" value="Python 3.12" />
-      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
-      <option name="IS_MODULE_SDK" value="false" />
-      <option name="ADD_CONTENT_ROOTS" value="true" />
-      <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/ClusterAnalysis.py" />
-      <option name="PARAMETERS" value="" />
-      <option name="SHOW_COMMAND_LINE" value="false" />
-      <option name="EMULATE_TERMINAL" value="false" />
-      <option name="MODULE_MODE" value="false" />
-      <option name="REDIRECT_INPUT" value="false" />
-      <option name="INPUT_FILE" value="" />
-      <method v="2" />
-    </configuration>
-    <configuration name="features_determinator" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+  <component name="RunManager" selected="Python.cluster_biological_age_estimator">
+    <configuration name="GK" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="GClustering" />
       <option name="ENV_FILES" value="" />
       <option name="INTERPRETER_OPTIONS" value="" />
@@ -132,7 +160,7 @@
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/features_determinator.py" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/GK.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -141,7 +169,7 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
-    <configuration name="fill_empty (1)" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+    <configuration name="HClustering" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="GClustering" />
       <option name="ENV_FILES" value="" />
       <option name="INTERPRETER_OPTIONS" value="" />
@@ -154,7 +182,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/fill_empty.py" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/HClustering.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -163,7 +191,7 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
-    <configuration name="fill_empty" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+    <configuration name="cluster_biological_age_estimator" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="GClustering" />
       <option name="ENV_FILES" value="" />
       <option name="INTERPRETER_OPTIONS" value="" />
@@ -176,7 +204,7 @@
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="G:\Мій диск\Аспірантура\Наукова робота\МАТЕРІАЛИ ДЛЯ ДИСЕРТАЦІЇ\Cluster analysis\GClustering\fill_empty.py" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/cluster_biological_age_estimator.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -185,7 +213,7 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
-    <configuration name="fill_empty_polinomial" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+    <configuration name="main" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="GClustering" />
       <option name="ENV_FILES" value="" />
       <option name="INTERPRETER_OPTIONS" value="" />
@@ -195,10 +223,10 @@
       </envs>
       <option name="SDK_HOME" value="" />
       <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
-      <option name="IS_MODULE_SDK" value="true" />
+      <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="G:\Мій диск\Аспірантура\Наукова робота\МАТЕРІАЛИ ДЛЯ ДИСЕРТАЦІЇ\Cluster analysis\GClustering\fill_empty_polinomial.py" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/main.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -207,7 +235,7 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
-    <configuration name="fill_empty_polinomial_2" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+    <configuration name="tests" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="GClustering" />
       <option name="ENV_FILES" value="" />
       <option name="INTERPRETER_OPTIONS" value="" />
@@ -216,11 +244,11 @@
         <env name="PYTHONUNBUFFERED" value="1" />
       </envs>
       <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/fuzzy_clustering-master/fuzzy_clustering-master/tests" />
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="G:\Мій диск\Аспірантура\Наукова робота\МАТЕРІАЛИ ДЛЯ ДИСЕРТАЦІЇ\Cluster analysis\GClustering\fill_empty_polinomial_2.py" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/fuzzy_clustering-master/fuzzy_clustering-master/tests/tests.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -230,37 +258,41 @@
       <method v="2" />
     </configuration>
     <list>
-      <item itemvalue="Python.features_determinator" />
-      <item itemvalue="Python.ClusterAnalysis" />
-      <item itemvalue="Python.fill_empty" />
-      <item itemvalue="Python.fill_empty (1)" />
-      <item itemvalue="Python.fill_empty_polinomial" />
-      <item itemvalue="Python.fill_empty_polinomial_2" />
+      <item itemvalue="Python.cluster_biological_age_estimator" />
+      <item itemvalue="Python.GK" />
+      <item itemvalue="Python.HClustering" />
+      <item itemvalue="Python.main" />
+      <item itemvalue="Python.tests" />
     </list>
     <recent_temporary>
       <list>
-        <item itemvalue="Python.ClusterAnalysis" />
-        <item itemvalue="Python.fill_empty (1)" />
-        <item itemvalue="Python.fill_empty_polinomial_2" />
+        <item itemvalue="Python.cluster_biological_age_estimator" />
+        <item itemvalue="Python.main" />
+        <item itemvalue="Python.tests" />
+        <item itemvalue="Python.GK" />
+        <item itemvalue="Python.HClustering" />
       </list>
     </recent_temporary>
   </component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-python-sdk-98f27166c754-ba05f1cad1b1-com.jetbrains.pycharm.community.sharedIndexes.bundled-PC-242.21829.153" />
         <option value="bundled-python-sdk-fb887030ada0-aa17d162503b-com.jetbrains.pycharm.community.sharedIndexes.bundled-PC-243.21565.199" />
       </set>
     </attachedChunks>
   </component>
   <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
+  <component name="SvnConfiguration">
+    <configuration />
+  </component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
-      <changelist id="24bd9aea-754d-405c-9ac3-89d5f23f4a7c" name="Changes" comment="" />
+      <changelist id="2e56020f-939b-4fa1-8d2c-5aea2b22e9ea" name="Changes" comment="Before refactoring ClusterAnalysis.py" />
       <created>1732816696076</created>
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1732816696076</updated>
+      <workItem from="1743017688489" duration="57000" />
     </task>
     <task id="LOCAL-00001" summary="Before editing names to usecolumns in load dataset function">
       <option name="closed" value="true" />
@@ -302,30 +334,59 @@
       <option name="project" value="LOCAL" />
       <updated>1734370651618</updated>
     </task>
-    <option name="localTasksCounter" value="6" />
+    <task id="LOCAL-00006" summary="Before refactoring ClusterAnalysis.py">
+      <option name="closed" value="true" />
+      <created>1734862977917</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1734862977917</updated>
+    </task>
+    <option name="localTasksCounter" value="7" />
     <servers />
+  </component>
+  <component name="TimeTrackingManager">
+    <option name="totallyTimeSpent" value="57000" />
   </component>
   <component name="ToolWindowManager">
     <frame x="-8" y="-8" width="1296" height="1000" extended-state="6" />
     <layout>
-      <window_info active="true" content_ui="combo" id="Project" order="0" visible="true" weight="0.25" />
-      <window_info anchor="bottom" id="TODO" order="6" />
-      <window_info anchor="bottom" id="Event Log" side_tool="true" />
-      <window_info anchor="bottom" id="Version Control" />
-      <window_info anchor="bottom" id="Python Console" />
-      <window_info anchor="bottom" id="Run" order="2" />
+      <window_info content_ui="combo" id="Project" order="0" visible="true" weight="0.2540453" />
       <window_info id="Structure" order="1" side_tool="true" weight="0.25" />
-      <window_info anchor="bottom" id="Terminal" />
-      <window_info id="Favorites" side_tool="true" />
-      <window_info anchor="bottom" id="Debug" order="3" weight="0.4" />
-      <window_info anchor="bottom" id="Find" order="1" />
-      <window_info anchor="right" id="Commander" internal_type="SLIDING" order="0" type="SLIDING" weight="0.4" />
-      <window_info anchor="bottom" id="Inspection" order="5" weight="0.4" />
-      <window_info anchor="right" content_ui="combo" id="Hierarchy" order="2" weight="0.25" />
-      <window_info anchor="right" id="Ant Build" order="1" weight="0.25" />
+      <window_info id="Favorites" order="2" side_tool="true" />
+      <window_info anchor="bottom" id="Docker" show_stripe_button="false" />
+      <window_info anchor="bottom" id="Database Changes" />
       <window_info anchor="bottom" id="Message" order="0" />
+      <window_info anchor="bottom" id="Find" order="1" />
+      <window_info anchor="bottom" id="Run" order="2" weight="0.3299435" />
+      <window_info anchor="bottom" id="Debug" order="3" weight="0.4" />
       <window_info anchor="bottom" id="Cvs" order="4" weight="0.25" />
+      <window_info anchor="bottom" id="Inspection" order="5" weight="0.4" />
+      <window_info anchor="bottom" id="TODO" order="6" />
+      <window_info anchor="bottom" id="Terminal" order="7" />
+      <window_info anchor="bottom" id="Python Console" order="8" />
+      <window_info anchor="bottom" id="Version Control" order="9" />
+      <window_info anchor="bottom" id="Event Log" order="10" side_tool="true" />
+      <window_info anchor="right" id="Database" />
+      <window_info anchor="right" id="SciView" />
+      <window_info anchor="right" id="Commander" internal_type="SLIDING" order="0" type="SLIDING" weight="0.4" />
+      <window_info anchor="right" id="Ant Build" order="1" weight="0.25" />
+      <window_info anchor="right" content_ui="combo" id="Hierarchy" order="2" weight="0.25" />
     </layout>
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="1" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="Before editing names to usecolumns in load dataset function" />
@@ -333,9 +394,53 @@
     <MESSAGE value="Refactoring before age class creation" />
     <MESSAGE value="Before refactoring dataset separator" />
     <MESSAGE value="Refactoring features determinator." />
-    <option name="LAST_COMMIT_MESSAGE" value="Refactoring features determinator." />
+    <MESSAGE value="Before refactoring ClusterAnalysis.py" />
+    <option name="LAST_COMMIT_MESSAGE" value="Before refactoring ClusterAnalysis.py" />
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
+          <line>141</line>
+          <option name="timeStamp" value="13" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/pre_processed_dataset_loader.py</url>
+          <line>85</line>
+          <option name="timeStamp" value="15" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/HDivisimClustering.py</url>
+          <line>1</line>
+          <option name="timeStamp" value="18" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
+          <line>193</line>
+          <option name="timeStamp" value="25" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
+          <line>715</line>
+          <option name="timeStamp" value="30" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
+          <line>120</line>
+          <option name="timeStamp" value="38" />
+        </line-breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
+    <watches-manager>
+      <configuration name="PythonConfigurationType">
+        <watch expression="pacient" />
+        <watch expression="bin_counts" />
+      </configuration>
+    </watches-manager>
   </component>
   <component name="editorHistoryManager">
+    <entry file="file://$PROJECT_DIR$/ClusterAnalysis.py" />
     <entry file="file://$PROJECT_DIR$/features_determinator.py">
       <provider selected="true" editor-type-id="text-editor">
         <state>

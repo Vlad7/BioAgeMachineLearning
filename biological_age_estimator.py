@@ -11,8 +11,8 @@ from mpl_toolkits.mplot3d import Axes3D
 from scipy.spatial.distance import cdist
 import features as gf
 import sys
-
-class ClusterAnalysis:
+"""Цей модуль на видалення."""
+class BiologicalAgeEstimator:
     def __init__(self, path, sex, is_hight_correlated_features=True):
         dataset_attributes = ['Age']
         dataset_attributes.extend(gf.features_all)
@@ -68,6 +68,7 @@ class ClusterAnalysis:
         self.train_data_selected_features_set_scaled = std_scaler.fit_transform(
             self.train_data_selected_features.values)
 
+    """
     def move_age_bin_column_to_after_age_position(self, data):
 
         # Впевнимося, що Age_bin перемыщається одразу після Age
@@ -80,14 +81,15 @@ class ClusterAnalysis:
         data = data[columns]
 
         return data
-
+    """
+    """На видалення
     def split_on_train_and_test_datasets_based_on_age_bins(self, data):
-        """
+        """"""
             Розділити вибірку на тренувальну та тестову на основі вікових бінів.
             Вікові біни - це як би вікові групи
         :param data: input data
         :return: train_data, test_data - dataframes
-        """
+        """"""
         # Порожні data'и для тренувальної та тестової вибірок
         train_data = pd.DataFrame()
         test_data = pd.DataFrame()
@@ -129,7 +131,8 @@ class ClusterAnalysis:
         ytest = test_data['Age']
 
         return Xtrain, Xtest, ytrain, ytest
-
+    """
+    """
     def split_on_train_and_test_datasets_without_bins(self, data):
 
         # Пустые data'ы для тренировочной и тестовой выборки
@@ -162,7 +165,8 @@ class ClusterAnalysis:
         ########## Зробити повернення вікових даних
 
         return train_data, test_data, train_ages, test_ages
-
+    """
+    """
     def split_on_train_and_test_datasets(self, data, age_bins=True):
 
         # Пустые data'ы для тренировочной и тестовой выборки
@@ -201,7 +205,7 @@ class ClusterAnalysis:
         # X_train, X_test, y_train, y_test = train_test_split(self.train_data_selected_features, self.train_ages.iloc[:,0],
         #                                                    test_size=0.2, random_state=42, stratify=self.train_ages.iloc[:,0])
         # print(X_train)
-
+    """
 
 
 

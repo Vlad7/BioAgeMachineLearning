@@ -8,7 +8,7 @@ import features_determinator as fd
 from enum import Enum
 import os
 
-import pca_lib as pl
+import pca_complex as pl
 
 
 class TitleStatus(Enum):
@@ -167,9 +167,9 @@ def print_dataset(dataframe):
     print(dataframe)
 
 
-def create_filled(provider, version, type, sex, age_lower, age_upper):
-    features, method = fd.determine_features(version, type)
-    dataframe = load_dataset(provider.name, version.name, type.name.lower(), features, sex.name)
+def create_filled(provider, version, type_, sex, age_lower, age_upper):
+    features, method = fd.determine_features_and_method(provider, version, type_)
+    dataframe = load_dataset(provider.name, version.name, type_.name.lower(), features, sex.name)
     #selected_biochemical_dataset = select_biomarkers(dataframe, features_selected)
     selected_by_ages = select_ages(dataframe, sex.name, age_lower, age_upper)
 
@@ -180,7 +180,7 @@ def create_filled(provider, version, type, sex, age_lower, age_upper):
     print_dataset(filled_empty)
 
     # Путь к файлу
-    file_path = f"../datasets/{provider.name}/{version.name}/Excel/Filled empty/{type.name.lower()}_filled_empty_by_{filled_type}_method.xlsx"
+    file_path = f"../datasets/{provider.name}/{version.name}/Excel/Filled empty/{type_.name.lower()}_filled_empty_by_{filled_type}_method.xlsx"
 
     if os.path.exists(file_path):
         print("Файл существует.")
@@ -210,70 +210,4 @@ def create_filled(provider, version, type, sex, age_lower, age_upper):
              sheet_name='Biochemistry', index=False)"""
 
 
-def test_1():
-    provider = di.Provider.NHANES  #May be GERONTOLOGY, KNHANES or NHANES
-    version = di.NHANES.NHANES3_HDTrain  # for institute of gerontology, except for old or new biochemical database
-    type = di.DatasetType.Biochemistry
-    sex = di.Sex.Male
-    age_lower = 20
-    age_upper = 30
 
-    create_filled(provider, version, type, sex, age_lower, age_upper)
-
-def test_2():
-    provider = di.Provider.GERONTOLOGY
-    version = di.GERONTOLOGY.NEW
-    type = di.DatasetType.Bones
-    sex = di.Sex.Male
-    age_lower = 40
-    age_upper = 85
-
-    create_filled(provider, version, type, sex, age_lower, age_upper)
-
-def test_3():
-    provider = di.Provider.GERONTOLOGY
-    version = di.GERONTOLOGY.NEW
-    type = di.DatasetType.Bones
-    sex = di.Sex.Female
-    age_lower = 40
-    age_upper = 92
-
-    create_filled(provider, version, type, sex, age_lower, age_upper)
-
-def test_4():
-    provider = di.Provider.GERONTOLOGY
-    version = di.GERONTOLOGY.NEW
-    type = di.DatasetType.Gemogramma
-    sex = di.Sex.Male
-    age_lower = 23
-    age_upper = 90
-
-    create_filled(provider, version, type, sex, age_lower, age_upper)
-
-
-def test_5():
-    provider = di.Provider.GERONTOLOGY
-    version = di.GERONTOLOGY.NEW
-    type = di.DatasetType.Gemogramma
-    sex = di.Sex.Female
-    age_lower = 18
-    age_upper = 86
-
-    create_filled(provider, version, type, sex, age_lower, age_upper)
-
-
-def test_6():
-    provider = di.Provider.GERONTOLOGY
-    version = di.GERONTOLOGY.NEW
-    type = di.DatasetType.Biochemistry
-    sex = di.Sex.Both_sexes
-    age_lower = 20
-    age_upper = 79
-
-    create_filled(provider, version, type, sex, age_lower, age_upper)
-
-
-
-
-
-test_1()

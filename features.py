@@ -1,8 +1,50 @@
+"""Module with features tags"""
+
 from enum import Enum
 
-# GERONTOLOGY DATASET BIOMARKERS
+#############################################################################
+##################### GERONTOLOGY DATASET BIOMARKERS ########################
+#############################################################################
 
-# Gematology features
+# Gerontology biochemistry both versions (old and new) common features
+gerontology_biochemistry_both_versions=['AlT',
+                           'Cholesterol',
+                           'Cholesterol-HDL',
+                           'Cholesterol-LDL',
+                           'Cholesterol-VLDL',
+                           'Creatinine',
+                           'Glucose in plasma after 2 hours SGTT',
+                           'Glucose in plasma basal',
+                           'Triglycerides',
+                           'Urea'
+]
+
+# Gerontology biochemistry old version additionally features (old version of dataset =
+# = common features + old additionally
+gerontology_biochemistry_old_additionally=['Atherogenic index']
+
+# Gerontology biochemistry new version additionally features (new version of dataset =
+# = common features + new additionally
+gerontology_biochemistry_new_additionally=['Alkaline phosphatase',
+                           'AsT',
+                           'HOMA index',
+                           'Insuline basal',
+]
+
+# Gerontology bones all features (newest version)
+gerontology_bones_all=['BMI',
+                    'FRAX-all',
+                    'FRAX-hip',
+                    'Lumbar spine BMD',
+                    'Right femoral neck BMD',
+                    'Left femoral neck BMD',
+                    'BMD of right proximal part of the femor',
+                    'BMD of left proximal part of the femor',
+                    'Radius 33% BMD',
+                    'TBS'
+]
+
+# Gerontology gematology all features
 
 gerontology_gematology_all=[
     'ESR',
@@ -23,38 +65,9 @@ gerontology_gematology_all=[
     'Thrombocytes',
     ]
 
-gerontology_bones_all=['BMI',
-                    'FRAX-all',
-                    'FRAX-hip',
-                    'Lumbar spine BMD',
-                    'Right femoral neck BMD',
-                    'Left femoral neck BMD',
-                    'BMD of right proximal part of the femor',
-                    'BMD of left proximal part of the femor',
-                    'Radius 33% BMD',
-                    'TBS'
-]
-gerontology_biochemistry_both_versions=['AlT',
-                           'Cholesterol',
-                           'Cholesterol-HDL',
-                           'Cholesterol-LDL',
-                           'Cholesterol-VLDL',
-                           'Creatinine',
-                           'Glucose in plasma after 2 hours SGTT',
-                           'Glucose in plasma basal',
-                           'Triglycerides',
-                           'Urea'
-]
-
-gerontology_biochemistry_old_additionally=['Atherogenic index']
-
-gerontology_biochemistry_new_additionally=['Alkaline phosphatase',
-                           'AsT',
-                           'HOMA index',
-                           'Insuline basal',
-]
-
-# Pisaruk, that correlates most with age near 0.15
+# Gerontology gematology that hight correlates with age
+# Pisaruk version, that correlates most with age near 0.15
+# from biological age book
 
 gerontology_gematology_hight_correlation_with_age = ['RDW',
     'Hematocrit',
@@ -62,9 +75,12 @@ gerontology_gematology_hight_correlation_with_age = ['RDW',
     'Thrombocytes',
     'ESR']
 
-# NHANES DATASET FEATURES
+########################################################################################################
+####################################### NHANES DATASET FEATURES ########################################
+########################################################################################################
 
-features_NHANES3_HDTrain_all = [
+# NHANES NHANES3_HDTrain all features
+NHANES_NHANES3_HDTrain_all = [
     'sampleID',
     'year',
     'wave',
@@ -156,7 +172,8 @@ features_NHANES3_HDTrain_all = [
     'phenoage_advance0'
 ]
 
-features_NHANES3_HDTrain_biochemistry_all=[
+# NHANES NHANES3_HDTrain biochemistry all
+NHANES_NHANES3_HDTrain_biochemistry_all=[
     'albumin',
     'albumin_gL',
     'alp',
@@ -175,9 +192,9 @@ features_NHANES3_HDTrain_biochemistry_all=[
     'totchol'
 ]
 
-NHANES3_HDTrain_biochemistry_selected=[
+# NHANES NHANES3_HDTrain biochemistry selected as in gerontology biochemistry new version
+NHANES_NHANES3_HDTrain_biochemistry_selected=[
     'alp',
-    'bun',
     'creat_umol',
     'glucose_mmol',
     'phpfast',
@@ -187,7 +204,8 @@ NHANES3_HDTrain_biochemistry_selected=[
     'totchol'
 ]
 
-features_NHANES3_HDTrain_antropometry=[
+# NHANES NHANES3_HDTrain antropometry biomarkers
+NHANES_NHANES3_HDTrain_antropometry=[
     'bmi',
     'height',
     'waist',
@@ -195,7 +213,7 @@ features_NHANES3_HDTrain_antropometry=[
 ]
 
 
-
+# !!! Create comment
 features_NHANES3_HDTrain_gematology=[
     'lymph',
     'mcv',
@@ -205,6 +223,7 @@ features_NHANES3_HDTrain_gematology=[
     'wbc',
 ]
 
+"""
 class Feature(Enum):
     MCH = 1
     MCHC = 2
@@ -222,5 +241,9 @@ class Feature(Enum):
     Thrombocrit = 14
     Thrombocytes = 15
     ESR = 16
+"""
 
 #features1 = [for e in Feature]
+
+
+#!!! Додати ознаки антропометрії бази даних інституту геронтології і біомаркери крові NHANES
