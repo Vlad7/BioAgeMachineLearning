@@ -124,7 +124,7 @@ class ClusterAnalysis:
 
         return U
 
-    def cmeans_clustering(self, dataset, clasters_number):
+    def cmeans_clustering(self, dataset, clasters_number, m=3.0):
 
         # x = [4, 5, 10, 4, 3, 11, 14 , 6, 10, 12]
         # y = [21, 19, 24, 17, 16, 25, 24, 22, 21, 21]
@@ -137,7 +137,7 @@ class ClusterAnalysis:
 
         # Пример использования
 
-        m = 3  # Параметр "размытия"
+        #m = 3  # Параметр "размытия"
 
         # Initializing centers matrix by k-means++ method
         centers = self.initialize_centers_kmeans_pp(data, clasters_number)
@@ -150,7 +150,7 @@ class ClusterAnalysis:
         # C-means clustering
         # m - fuzziness parameter
         cntr, u, u0, d, jm, p, fpc = fuzz.cluster.cmeans(
-            np.transpose(data), c=clasters_number, m=3, error=0.005, maxiter=1000, init=membership_matrix)
+            np.transpose(data), c=clasters_number, m=m, error=0.005, maxiter=1000, init=membership_matrix)
 
         # fpc - fuzzy partition coefficient
         return cntr, u

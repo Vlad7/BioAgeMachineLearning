@@ -299,3 +299,29 @@ def plot_pca(features_set, membership_matrix=None, centers=None, show_indexes=Fa
     ax.set_zlim([principalDf['principal component 3'].min(), principalDf['principal component 3'].max()])
 
     plt.show()
+
+def plot_pca_cumulative(dataframe):
+    # Principal component analisys for 3 components
+
+    features = dataframe.columns
+    pca = PCA(n_components=len(features))
+    principalComponents = pca.fit_transform(dataframe)
+
+    exp_var_pca = pca.explained_variance_ratio_
+    print(exp_var_pca)
+    #
+    # Cumulative sum of eigenvalues; This will be used to create step plot
+    # for visualizing the variance explained by each principal component.
+    #
+    cum_sum_eigenvalues = np.cumsum(exp_var_pca)
+
+    plt.bar(range(1, len(exp_var_pca) + 1), exp_var_pca, alpha=0.5, align='center',
+            label='Індивідуальна пояснена дисперсія')
+    plt.step(range(1, len(cum_sum_eigenvalues) + 1), cum_sum_eigenvalues, where='mid',
+             label='Кумулятивна пояснена дисперсія')
+    plt.ylabel('Частка поясненої дисперсії')
+    plt.xlabel('Індекс головної компоненти')
+    plt.legend(loc='best')
+    plt.tight_layout()
+    plt.grid()
+    plt.show()

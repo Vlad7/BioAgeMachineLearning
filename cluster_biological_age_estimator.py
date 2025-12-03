@@ -1,3 +1,5 @@
+from keras.src.ops import append
+
 import cluster_analysis as ca
 import pandas as pd
 import numpy as np
@@ -7,7 +9,6 @@ from sklearn.preprocessing import StandardScaler    #Standardize features by rem
 
 #import webcolors as wc
 import skfuzzy as fuzz
-from sklearn.model_selection import train_test_split
 
 from mpl_toolkits.mplot3d import Axes3D
 from scipy.spatial.distance import cdist
@@ -16,7 +17,7 @@ import features
 import features as ft
 import sys
 from enum import Enum
-
+from abc import ABC, abstractmethod
 import pca_complex
 import scaler as sc
 import pca_complex as pc
@@ -38,8 +39,7 @@ import pre_processed_dataset_loader as ppdl
 import clustering_interfaces as ci
 import enum as e
 from sklearn.metrics import r2_score
-from sklearn.model_selection import KFold
-from sklearn.model_selection import StratifiedKFold
+import dataset_splitter as ds
 
 class ClusteringType(e.Enum):
     k_means = 1
@@ -49,21 +49,37 @@ class Validation(e.Enum):
     simple = 1
     cross_validation = 2
 
-class ClusterBiologicalAgeEstimator:
 
-    def __init__ (self, dataframe, clustering_type, validation):
+
+
+
+
+class BaseClusterBiologicalAgeEstimator:
+
+    def __init__ (self, dataframe, validation):
         self.dataframe = dataframe
-        self.clustering_type = clustering_type
         self.validation = validation
+        self.folds = []
 
         # 1. Валидация
-        self._prepare_validation_split()
-
         # ClAnalysisMale.minimal_spanning_tree_clustering()
 
 
+    def _split_dataset_on_training_and_test(self):
+        """Select validation split type"""
+        self.splitter = ds.DatasetSplitter()
 
+        if self.validation == Validation.simple:
+            set_dict = self.splitter.run_simple_split(self.dataframe)
+            self.folds.append(set_dict)
 
+        elif self.validation == Validation.cross_validation:
+            sets = self.splitter.run_cross_split(self.dataframe)  # cross-validation не требует тренировки на одном сплите
+            self.folds = sets
+
+            return  # important Можно остановить выполнение здесь
+
+        pass
         """
     def scale(self, data):
         # Scaling
@@ -74,511 +90,125 @@ class ClusterBiologicalAgeEstimator:
         scaled = std_scaler.fit_transform(data)
         return scaled
     """
+
+    def fit(self, X, y):
+        raise NotImplementedError
+
+    def predict(self, X):
+        raise NotImplementedError
+
+    def compute_cluster_ages(self, train_ages):
+        raise NotImplementedError
+
+
     def _scale_data(self):
-        # 2. scaling
+        """Scaling"""
 
         self.scaler = StandardScaler()
-        self.train_data_scaled = self.scaler.fit_transform(self.train_data.values)
-        self.test_data_scaled = self.scaler.transform(self.test_data.values)
+        #self.train_data_scaled = self.scaler.fit_transform(self.train_data.values)
+        #self.test_data_scaled = self.scaler.transform(self.test_data.values)
+        self.train_data_scaled = self.scaler.fit_transform(self.train_data)
+        self.test_data_scaled = self.scaler.transform(self.test_data)
 
 
 
-    """
-    def _train_clustering_model(self):
 
-        if self.clustering_type == ClusteringType.k_means:
-            self._train_kmeans()
-
-        elif self.clustering_type == ClusteringType.c_means:
-            self._train_cmeans()
-    """
-    def _train_clustering_model(self, C):
-
-        if self.clustering_type == ClusteringType.k_means:
-            self._train_kmeans(C)
-            pca = pca_complex.plot_pca(self.train_data_scaled, self.labels, self.centers, False, None, False)
-
-
-        elif self.clustering_type == ClusteringType.c_means:
-            self._train_cmeans(C, m=2)
-            pca = pca_complex.plot_pca(self.train_data_scaled, self.u, self.centers, False, None, False)
-
-
-    def move_age_bin_column_to_after_age_position(self, data):
-        """Move age bin column from the end to position after age
-
-        :param data: data - dataframe
-        :return: data - datafreme with moved column
-        """
-        # Впевнимося, що Age_bin переміщається одразу після Age
-        columns = list(data.columns)
-        age_index = columns.index("age") #Отримуємо індекс колонки "age"
-        columns.remove("AgeBin")  # Прибираємо Age_bin з поточної позиції
-        columns.insert(age_index + 1, "AgeBin")  # Вставляемо Age_bin одразу після Age
-
-        # Переставляємо колонки
-        data = data[columns]
-
-        return data
-
-
-    ############################## SPLIT ON TRAIN AND TEST DATASETS #######################
-    def age_stratified_split(df, age_column, test_size=0.2, bin_width=5, random_state=42):
-        """
-        Делает идеальное стратифицированное разбиение по возрасту. AI
-
-        - Создает бины возраста шириной bin_width
-        - Объединяет малые бины (<=1 объект) с соседними
-        - Делает stratify-разбиение без потери данных
-        """
-
-        # 1. Создаем возрастные бины
-        min_age = df[age_column].min()
-        max_age = df[age_column].max()
-
-        bins = np.arange(min_age, max_age + bin_width, bin_width)
-        df = df.copy()
-        df["__AgeBin"] = pd.cut(df[age_column], bins=bins, include_lowest=True)
-
-        # 2. Объединяем слишком маленькие бины
-        bin_counts = df["__AgeBin"].value_counts().sort_index()
-
-        for bin_interval, count in bin_counts.items():
-            if count <= 1:
-                # Найдём соседний бин (предыдущий или следующий)
-                idx = list(bin_counts.index).index(bin_interval)
-
-                if idx == 0:
-                    # объединяем со следующим
-                    target_bin = bin_counts.index[idx + 1]
-                else:
-                    # объединяем с предыдущим
-                    target_bin = bin_counts.index[idx - 1]
-
-                df.loc[df["__AgeBin"] == bin_interval, "__AgeBin"] = target_bin
-
-        # 3. Теперь делаем stratify-разбиение
-        train_df, test_df = train_test_split(
-            df,
-            test_size=test_size,
-            stratify=df["__AgeBin"],
-            random_state=random_state
-        )
-
-        # Убираем служебный столбец
-        train_df = train_df.drop(columns=["__AgeBin"])
-        test_df = test_df.drop(columns=["__AgeBin"])
-
-        return train_df, test_df
-
-
-    ###################################################################################################################
-    ####################################################### VALIDATION ################################################
-    ###################################################################################################################
-
-    def _prepare_validation_split(self):
-        if self.validation == Validation.simple:
-            self.run_simple_validation()
-
-        elif self.validation == Validation.cross_validation:
-            self.run_cross_validation()
-            # cross-validation не требует тренировки на одном сплите
-            # Можно остановить выполнение здесь
-            return # important
+    @abstractmethod
+    def _train_model(self):
+        pass
 
 
 
-    def run_simple_validation(self):
-        # 1. train/test split
-        (self.train_data,
-         self.test_data,
-         self.train_ages,
-         self.test_ages) = self.split_on_train_and_test_datasets(
-            self.dataframe, age_bins=True
-        )
-        # 2. Масштабирование
-        """
-        ## Print train data with selected features
+
+
+
+
+
+
+
+
+    def make_all_processes(self):
+        # Print train data with selected features
         print("Training data:")
         print(self.train_data)
 
         # Train ages
         print("Training ages:")
-        print(self.train_ages)"""
+        print(self.train_ages)
 
-        self._scale_data(self.train_data, self.test_data)
+        # 2. Масштабирование
+
+        self._scale_data()  # self._scale_data(self.train_data, self.test_data)
 
         pca = pca_complex.plot_pca(self.train_data_scaled, None)
+
+        clusters_number = self.clusters_number_input()
+
         # 3. кластеризация и предсказания
-        self._train_clustering_model()  #self.train_data_scaled)
+        self._train_model(clusters_number)
 
         # 4. оценка
         self._evaluate()
 
-        #self._evaluate(self.test_data_scaled, self.test_ages, self.clusters_bio_age, self.centers)
-
-        #def evaluate_on_test_kmeans(self, test_X, test_ages, cluster_ages, centers, return_preds=False):
-
-    # def evaluate_on_test_kmeans(self, test_X, test_ages, cluster_ages, centers, return_preds=False):
-    def run_cross_validation(self, folds=5):
-        df = self.dataframe
-        X = df.drop(columns=["age"]).values # Убираем Age из датафрейма
-        ages = df["age"].values # Сохраняем колонку в отдельную переменную
+    @abstractmethod
+    def clusters_number_input(self):
+        pass
 
 
-        results = self.cross_validate_cluster_model(X, ages, folds=folds)
 
-        print(results)
 
-    def stratified_kfold_age(self, X, y, folds=5):
-
-        #bins = np.linspace(y.min(), y.max(), 10)
-        #y_bins = np.digitize(y, bins)
-        # 1. Генеруємо вікові бiни (квантілі)
-        y_bins = pd.qcut(y, q=10, duplicates='drop', labels=False)
-
-        skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=42)
-
-        for train_indexes, test_indexes in skf.split(X, y_bins):
-            # for train_idx, test_idx in kf.split(X):
-            yield train_indexes, test_indexes
-
-    def cross_validate_cluster_model(self, X, ages, C=50, m=2.0, folds=5):
-        kf = KFold(n_splits=folds, shuffle=True, random_state=42)
-
-        #bins = np.linspace(ages.min(), ages.max(), 10)
-        #y_bins = np.digitize(ages, bins)
+    # self.make_all_processes()
+    def work_process(self):
 
         maes = []
         correlations = []
         r2_scores_list = []
+        # Scaling
+        self._scale_data()
+        # scaler = StandardScaler()
+        # self.train_data_scaled = scaler.fit_transform(self.train_data)
+        # self.test_data_scaled = scaler.transform(self.test_data)
 
-        for train_idx, test_idx in self.stratified_kfold_age(X, ages, folds=5):
-            self.train_data, self.test_data = X[train_idx], X[test_idx]
-            self.train_ages, self.test_ages = ages[train_idx], ages[test_idx]
+        pca = pca_complex.plot_pca(self.train_data_scaled, None)
+        # 3. кластеризация и предсказания
+        # 3. Обучение выбранной кластеризацией
+        # old self._train_clustering_model()
+        self._train_model(C)  # self.train_data_scaled)
 
+        # 4. оценка
+        r2, mae, mse, corr, preds = self._evaluate()
 
+        preds = np.array(preds)
 
-            # 2. scaling
-            scaler = StandardScaler()
-            self.train_data_scaled = scaler.fit_transform(self.train_data)
-            self.test_data_scaled = scaler.transform(self.test_data)
+        # X_train, X_test = X[train_idx], X[test_idx]
+        # y_train, y_test = ages[train_idx], ages[test_idx]
 
-            pca = pca_complex.plot_pca(self.train_data_scaled, None)
-            # 3. кластеризация и предсказания
-            # 3. Обучение выбранной кластеризацией
-            # old self._train_clustering_model()
-            self._train_clustering_model(C)  # self.train_data_scaled)
+        # --- 1. Тренуємо кластеризацію ---
+        # centers, u = fuzzy_c_means_fit(X_train, C=C, m=m)
 
-            # 4. оценка
-            r2, mae, mse, corr, preds = self._evaluate()
+        # --- 2. Обчислюємо біологічний вік кожного кластера ---
+        # cluster_ages = clusters_bio_age_c_means(y_train, u, m=m)
 
-            preds = np.array(preds)
+        # --- 3. Прогнозуємо вік на тесті ---
+        # preds = []
+        # for x in X_test:
+        #    preds.append(predict_age_for_sample(x, cluster_ages, centers, m=m))
+        # preds = np.array(preds)
 
-            #X_train, X_test = X[train_idx], X[test_idx]
-            #y_train, y_test = ages[train_idx], ages[test_idx]
+        # --- 4. Метрики ---
+        # mae = np.mean(np.abs(preds - y_test))
+        maes.append(mae)
 
-            # --- 1. Тренуємо кластеризацію ---
-            #centers, u = fuzzy_c_means_fit(X_train, C=C, m=m)
+        # corr = np.corrcoef(preds, y_test)[0, 1]
+        correlations.append(corr)
 
-            # --- 2. Обчислюємо біологічний вік кожного кластера ---
-            #cluster_ages = clusters_bio_age_c_means(y_train, u, m=m)
-
-            # --- 3. Прогнозуємо вік на тесті ---
-           #preds = []
-            #for x in X_test:
-            #    preds.append(predict_age_for_sample(x, cluster_ages, centers, m=m))
-            #preds = np.array(preds)
-
-            # --- 4. Метрики ---
-            #mae = np.mean(np.abs(preds - y_test))
-            maes.append(mae)
-
-            #corr = np.corrcoef(preds, y_test)[0, 1]
-            correlations.append(corr)
-
-            #r2 = r2_score(y_test, preds)
-            r2_scores_list.append(r2)
+        # r2 = r2_score(y_test, preds)
+        r2_scores_list.append(r2)
 
         print("MAE по фолдам:", maes)
         print("Середній MAE:", np.mean(maes))
         print("Середня кореляція:", np.mean(correlations))
         print("Середній R2:", np.mean(r2_scores_list))
-
-    def split_on_train_and_test_datasets_based_on_age_bins(self, data, test_size=0.2, bin_width=10, random_state=42):
-        """Делает идеальное стратифицированное разбиение по возрасту.
-
-        - Создает бины возраста шириной bin_width
-        - Объединяет малые бины (<=1 объект) с соседними
-        - Делает stratify-разбиение без потери данных
-
-            Розділити вибірку на тренувальну та тестову на основі вікових бінів.
-            Вікові біни - це як би вікові групи
-        :param data: input data
-        :return: train_data, test_data - dataframes
-        """
-
-
-        # Порожні dataфрейми для тренувальної та тестової вибірок (як для даних), так і для віків.
-        train_data = pd.DataFrame()
-        test_data = pd.DataFrame()
-
-        train_ages = pd.DataFrame()
-        test_ages = pd.DataFrame()
-
-        # 1. Создаем возрастные бины
-        min_age = data['age'].min()
-        max_age = data['age'].max()
-
-        bins = np.arange(min_age, max_age + bin_width, bin_width)
-        df = data.copy()
-
-        labels = [f"{bins[i]}-{bins[i + 1]}" for i in range(len(bins) - 1)]
-
-        df["AgeBin"] = pd.cut(data['age'], bins=bins, labels=labels, include_lowest=True)
-        # Розбиваємо на вікові біни
-        #bins = [10, 20, 30, 40, 50, 60, 70, 80, 90]
-        #labels = ['10-20', '20-30', '30-40', '40-50', '50-60', '60-70', '70-80', '80-90']
-        #data['AgeBin'] = pd.cut(data['age'], bins=bins, labels=labels, include_lowest=True)
-        #data['AgeBin'] = pd.cut(data['age'], bins=bins, labels=labels)
-        # 2. Объединяем слишком маленькие бины
-        bin_counts = df["AgeBin"].value_counts().sort_index()
-        # Move AgeBin column after age column
-        df = self.move_age_bin_column_to_after_age_position(df)
-
-        for bin_interval, count in bin_counts.items():
-            if count <= 1:
-                # Найдём соседний бин (предыдущий или следующий)
-                idx = list(bin_counts.index).index(bin_interval)
-
-                if idx == 0:
-                    # объединяем со следующим
-                    target_bin = bin_counts.index[idx + 1]
-                else:
-                    # объединяем с предыдущим
-                    target_bin = bin_counts.index[idx - 1]
-
-                df.loc[df["__AgeBin"] == bin_interval, "__AgeBin"] = target_bin
-
-        # 3. Теперь делаем stratify-разбиение
-        train_df, test_df = train_test_split(
-            df,
-            test_size=test_size,
-            stratify=df["AgeBin"],
-            random_state=random_state
-        )
-
-
-        # Xtrain - тренувальна вибірка, вхідні дані (біомаркери) без віку та вікового біну
-        Xtrain = train_df.drop(columns=['age', 'AgeBin'], axis=1)
-        # Xtest - тестова вибірка без віку та вікового біну
-        Xtest = test_df.drop(columns=['age', 'AgeBin'], axis=1)
-
-        # ytrain - тренувальна вибірка, цільова змінна - вік
-        ytrain = train_df['age']
-
-        # ytest - тестова вибірка, цільова змінна - вік
-        ytest = test_df['age']
-
-        return Xtrain, Xtest, ytrain, ytest
-
-
-
-
-
-
-
-
-
-    def split_on_train_and_test_datasets_based_on_age_bins_loss_bins(self, data):
-        """
-            Розділити вибірку на тренувальну та тестову на основі вікових бінів.
-            Вікові біни - це як би вікові групи
-        :param data: input data
-        :return: train_data, test_data - dataframes
-        """
-
-        # Порожні dataфрейми для тренувальної та тестової вибірок (як для даних), так і для віків.
-        train_data = pd.DataFrame()
-        test_data = pd.DataFrame()
-
-        train_ages = pd.DataFrame()
-        test_ages = pd.DataFrame()
-
-
-
-
-
-        # Розбиваємо на вікові біни
-        bins = [10, 20, 30, 40, 50, 60, 70, 80, 90]
-        labels = ['10-20', '20-30', '30-40', '40-50', '50-60', '60-70', '70-80', '80-90']
-        data['AgeBin'] = pd.cut(data['age'], bins=bins, labels=labels, include_lowest=False)
-        # data['AgeBin'] = pd.cut(data['age'], bins=bins, labels=labels)
-        # 2. Объединяем слишком маленькие бины
-
-        # Move AgeBin column after age column
-
-
-
-        # Пропорциональное разбиение для каждого бина
-        for bin_label in labels:
-
-            # data['AgeBin'] == bin_label - це логічний вираз, який перевіряє, чи
-            # рівні значення в стовпці ‘AgeBin’ значенню змінної bin_label.  В
-            # результаті вийде Series (стовпець) із булевих значень (True або False).
-
-            bin_data = data[data['AgeBin'] == bin_label]  # data[data['AgeBin'] == bin_label]
-            # - використовується для фільтрації строк в DataFrame data.
-            # Строки, #для яких значення в стовпці ‘AgeBin’ співпадає з
-            # bin_label, будуть #обрані.
-
-            # Пропорційний розмір тестового набору залежить від кількості даних у біні
-            if len(bin_data) > 1:  # Перевіряємо, що є більше одного елементу для розділу в біні
-
-                # Необхідно перевірити, чи є помилки в даній моделі test_size !!!
-                # test_size = min(0.3, 1 / len(bin_data))  # Чем меньше данных, тем меньший тестовый набор до определенного
-                # предела 3 обьекта в бине, потом, при большем количестве данных будет меньше тестовый набор
-
-                # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!errors?
-                test_size = min(0.3,
-                                1 / len(bin_data))  ## Розмір тестової вибірки 10%
-                # test_size = 0.1 Чем меньше данных, тем меньший тестовый набор до определенного
-                # предела 3 обьекта в бине, потом, при большем количестве данных будет меньше тестовый набор
-
-                # Виведення на екран розміру тестової вибірки
-                print("Test size in age bin " + str(test_size))
-
-                # Розбиття вибірки на тренувальні та тестові біни
-                # Можливо зробити з y. Можливо зробити стратифікацію
-                train_bin, test_bin = train_test_split(bin_data, test_size=test_size, random_state=42)
-
-                # Датафрейм train_data отримується шляхом злиття тренувальних
-                # даних з декількох бінів попередніх ітерацій з тренувальними
-                # даними для поточного біну по вертикалі (додаються рядки)
-                train_data = pd.concat([train_data, train_bin], axis=0)
-
-                # Датафрейм test_data отримується шляхом злиття тестових
-                # даних з декількох бінів попередніх ітерацій з тестовими
-                # даними для поточного біну по вертикалі (додаються рядки)
-                test_data = pd.concat([test_data, test_bin], axis=0)
-
-        # Xtrain - тренувальна вибірка, вхідні дані (біомаркери) без віку та вікового біну
-        Xtrain = train_data.drop(['age', 'AgeBin'], axis=1)
-        # Xtest - тестова вибірка без віку та вікового біну
-        Xtest = test_data.drop(['age', 'AgeBin'], axis=1)
-
-        # ytrain - тренувальна вибірка, цільова змінна - вік
-        ytrain = train_data['age']
-
-        # ytest - тестова вибірка, цільова змінна - вік
-        ytest = test_data['age']
-
-        return Xtrain, Xtest, ytrain, ytest
-
-
-    def split_on_train_and_test_datasets_without_bins(self, data):
-
-        # Пустые data'ы для тренировочной и тестовой выборки
-        train_data = pd.data()
-        test_data = pd.data()
-
-        train_ages = pd.data()
-        test_ages = pd.data()
-
-        # Вхідні дані (біомаркери)
-        X = data.drop('age', axis=1)
-
-        # Цільова змінна (вік)
-        y = data['age']
-
-        # Розбиваємо вибірку на навчальний та тестовий набори
-        # test_size=0.1 означає, що 10% даних піде у тестовий набір
-        X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.1, random_state=42)
-
-        # Перевірка розмірів вибірок
-        print(f'Розмір навчального набору: {X_train.shape}')
-        print(f'Розмір тестового набору: {X_test.shape}')
-
-        train_data = pd.concat([train_data, X_train], axis=0)
-        test_data = pd.concat([test_data, X_test], axis=0)
-
-        train_ages = pd.concat([train_ages, y_train], axis=0)
-        test_ages = pd.concat([test_ages, y_test], axis=0)
-        ##############################!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-        ########## Зробити повернення вікових даних
-
-        return train_data, test_data, train_ages, test_ages
-
-    def split_on_train_and_test_datasets(self, data, age_bins=True):
-        """  Split dataset on train and test datasets
-             input:
-                data - dataset
-                age_bins - if there is age bins
-        """
-        # Пустые data'ы для тренировочной и тестовой выборки
-        train_data = pd.DataFrame()
-        test_data = pd.DataFrame()
-
-        train_ages = pd.DataFrame()
-        test_ages = pd.DataFrame()
-
-        if age_bins:
-            train_data, test_data, train_ages, test_ages = self.split_on_train_and_test_datasets_based_on_age_bins(data)
-
-        else:
-            train_data, test_data, train_ages, test_ages = self.split_on_train_and_test_datasets_without_bins(data)
-
-        # Сбрасываем индексыб, не нужно!!!
-        # train_data = train_data.reset_index(drop=True)
-        # test_data = test_data.reset_index(drop=True)
-
-        train_data = train_data.sort_index()
-        test_data = test_data.sort_index()
-
-        train_ages = train_ages.sort_index()
-        test_ages = test_ages.sort_index()
-
-        print("Training data:")
-        print(train_data)
-        print("\nTest data:")
-        print(test_data)
-
-        return train_data, test_data, train_ages, test_ages
-
-        # print(self.data['AgeBin'])
-
-        # X_train, X_test, y_train, y_test = train_test_split(self.train_data_selected_features, self.train_ages.iloc[:,0],
-        #                                                    test_size=0.2, random_state=42, stratify=self.train_ages.iloc[:,0])
-        # print(X_train)
-
-        ###################################################################
-        ###################################################################
-        ###################################################################
-
-    def plot_pca_cumulative(self):
-        # Principal component analisys for 3 components
-
-        pca = PCA(n_components=len(features))
-        principalComponents = pca.fit_transform(scaled_df)
-        explained = pca.explained_variance_ratio_
-
-        exp_var_pca = pca.explained_variance_ratio_
-        #
-        # Cumulative sum of eigenvalues; This will be used to create step plot
-        # for visualizing the variance explained by each principal component.
-        #
-        cum_sum_eigenvalues = np.cumsum(exp_var_pca)
-
-        plt.bar(range(1, len(exp_var_pca) + 1), exp_var_pca, alpha=0.5, align='center',
-                label='Індивідуальна пояснена дисперсія')
-        plt.step(range(1, len(cum_sum_eigenvalues) + 1), cum_sum_eigenvalues, where='mid',
-                 label='Кумулятивна пояснена дисперсія')
-        plt.ylabel('Частка поясненої дисперсії')
-        plt.xlabel('Індекс головної компоненти')
-        plt.legend(loc='best')
-        plt.tight_layout()
-        plt.grid()
-        plt.show()
 
     def ages_distribution(self, rounded_intervals=True):
 
@@ -629,6 +259,102 @@ class ClusterBiologicalAgeEstimator:
 
             # Можливо зробити, щоб виводилися дані про частотність у цьому випадку.
 
+
+    #@abstractmethod
+    #def train(self, C):
+        #pass
+
+
+    @abstractmethod
+    def clusters_biological_age(self, ages_train_dataframe, indexes_of_persons_in_each_cluster):
+        pass
+
+
+    @abstractmethod
+    def predict_age_for_sample(self, pacient, clusters_ages, centers):
+        pass
+
+
+    @abstractmethod
+    def evaluate_on_test(self, test_X, test_ages, cluster_ages, centers, return_preds=False):
+       pass
+
+    @abstractmethod
+    def _evaluate(self):
+        pass
+
+#################################################################################################
+############################## K-means biological age detection #################################
+#################################################################################################
+
+class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
+    def __init__(self, dataframe, validation):
+        super().__init__(dataframe=dataframe, validation=validation)
+        #self.n_clusters = n_clusters
+
+    #def _train_clustering_model(self, C):
+     #   self._train_kmeans(C)
+
+
+    def clusters_number_input(self):
+        self.clustering_interface = ci.ClusteringInterface()
+
+        clusters_num = self.clustering_interface.kmeans_clustering_input()
+        return clusters_num
+
+    def _train_model(self, clusters_num):
+        self.ClAnalysis = ca.ClusterAnalysis()
+        self.clustering_interface = ci.ClusteringInterface()
+
+        self.ClAnalysis.elbow(self.train_data_scaled, range(1, 11))
+
+        self.centers, self.labels = \
+            self.ClAnalysis.kmeans_clustering(self.train_data_scaled, clusters_num)
+
+        pca = pca_complex.plot_pca(self.train_data_scaled, self.labels, self.centers, False, None, False)
+
+        self.clusters_bio_age = self.clusters_biological_age(self.train_ages, self.labels)
+
+
+
+
+
+    def clusters_biological_age(self, ages_train_dataframe, labels):
+
+        """ Mean ariphmetic biological age for each cluster
+
+            input:
+                ages_train_dataframe - dataframe only with ages from train set
+                indexes_of_persons_in_each_cluster - dictionary with indexes of
+                                                        persons in each claster
+
+            output:
+                dictionary with biological age of each cluster
+                """
+        indexes_of_persons_in_each_cluster = self.indexes_of_persons_of_each_cluster(labels)
+        print(indexes_of_persons_in_each_cluster)
+
+        dictionary_of_biological_age_for_each_cluster = {}
+
+        for cluster_number in indexes_of_persons_in_each_cluster.keys():
+
+            summ = 0
+
+            persons_indexes_in_cluster = indexes_of_persons_in_each_cluster[cluster_number]
+
+            for person_index in persons_indexes_in_cluster:
+                # summ += ages_train_dataframe['Age'].values[person_index]
+                summ += ages_train_dataframe.values[person_index]
+                #summ += ages_train_dataframe[person_index]
+
+            summ = summ / len(persons_indexes_in_cluster)
+
+            dictionary_of_biological_age_for_each_cluster[cluster_number] = summ
+
+        return dictionary_of_biological_age_for_each_cluster
+
+
+    """
     def biological_age (self, analysis):
 
         # Add normalisation for biomarkers !!!!!!!!!!!!!!!!!!!!!!
@@ -642,36 +368,39 @@ class ClusterBiologicalAgeEstimator:
 
         print(self.train_ages.values[min_index])
 
+    """
 
-    #################################################################################################
-    ############################## K-means biological age detection #################################
-    #################################################################################################
+    def biol_age(self, pacient, bio_age, centers):
+        """Method for biological age calculation based on:
 
+        :param test_data_scaled: scaled test dataset
+        :param bio_age: biological age of clusters
+        :param centers: centers of clusters
+        :return: biological age of a person of the cluster
+        """
 
+        min_distance = 100000000
+        min_index = 0
+        for index, center in enumerate(centers):
+            dist = distance.euclidean(center, pacient)
+            if dist < min_distance:
+                min_distance = dist
+                min_index = index
 
-    def _train_kmeans(self, C):
-        self.ClAnalysis = ca.ClusterAnalysis()
-        self.clustering_interface = ci.ClusteringInterface()
+        return bio_age[min_index]
 
-        self.ClAnalysis.elbow(self.train_data_scaled, range(1, 11))
-        if C == None:
-            clusters_num = self.clustering_interface.kmeans_clustering_input()
-        else:
-            clusters_num = C
+    def _evaluate(self):
+        # self.test_ages = self.test_ages.reset_index(drop=True)
 
-        self.centers, self.labels = \
-            self.ClAnalysis.kmeans_clustering(self.train_data_scaled, clusters_num)
+        r2, mae, mse, corr, preds = self.evaluate_on_test(
+            self.test_data_scaled,
+            self.test_ages,
+            self.clusters_bio_age,
+            self.centers,
+            return_preds=True
+        )
 
-        self.clusters_bio_age = self.biological_age_of_clusters(self.centers, self.labels)
-
-    def biological_age_of_clusters(self, centers, labels):
-
-        indexes = self.indexes_of_persons_of_each_cluster(labels)
-        print(indexes)
-        clusters_bio_age = self.biological_age_of_each_cluster(self.train_ages, indexes)
-        print(clusters_bio_age)
-
-        return clusters_bio_age
+        return r2, mae, mse, corr, preds
 
     def indexes_of_persons_of_each_cluster(self, labels):
 
@@ -697,59 +426,7 @@ class ClusterBiologicalAgeEstimator:
 
         return indexes_of_persons_in_each_cluster
 
-    def biological_age_of_each_cluster(self, ages_train_dataframe, indexes_of_persons_in_each_cluster):
-
-        """ Mean ariphmetic biological age for each cluster
-
-            input:
-                ages_train_dataframe - dataframe only with ages from train set
-                indexes_of_persons_in_each_cluster - dictionary with indexes of
-                                                        persons in each claster
-
-            output:
-                dictionary with biological age of each cluster
-                """
-
-        dictionary_of_biological_age_for_each_cluster = {}
-
-        for cluster_number in indexes_of_persons_in_each_cluster.keys():
-
-            summ = 0
-
-            persons_indexes_in_cluster = indexes_of_persons_in_each_cluster[cluster_number]
-
-            for person_index in persons_indexes_in_cluster:
-                # summ += ages_train_dataframe['Age'].values[person_index]
-                summ += ages_train_dataframe.values[person_index]
-
-            summ = summ / len(persons_indexes_in_cluster)
-
-            dictionary_of_biological_age_for_each_cluster[cluster_number] = summ
-
-        return dictionary_of_biological_age_for_each_cluster
-
-
-    def biol_age(self, pacient, bio_age, centers):
-        """Method for biological age calculation based on:
-
-        :param test_data_scaled: scaled test dataset
-        :param bio_age: biological age of clusters
-        :param centers: centers of clusters
-        :return: biological age of a person of the cluster
-        """
-
-        min_distance = 100000000
-        min_index = 0
-        for index, center in enumerate(centers):
-            dist = distance.euclidean(center, pacient)
-            if dist < min_distance:
-                min_distance = dist
-                min_index = index
-
-        return bio_age[min_index]
-
-
-    def evaluate_on_test_kmeans(self, test_X, test_ages, cluster_ages, centers, return_preds=False):
+    def evaluate_on_test(self, test_X, test_ages, cluster_ages, centers, return_preds=False):
         """
         Посчитать MAE на тестовой выборке.
         test_X: array-like shape (N_test, F)
@@ -799,7 +476,7 @@ class ClusterBiologicalAgeEstimator:
         print("MAE: {0}; | MAX: {1}; | MIN: {2}".format(mae, max_error, min_error))
         print("MSE: {0}".format(mse))
         print("Correlation: {0}".format(corr))
-        #print(f"Time: {execution_time}")
+        # print(f"Time: {execution_time}")
         column_width = 15
 
         print('|{:<{}}|{:<{}}|'.format('Real age', column_width, 'Predicted', column_width))
@@ -812,7 +489,6 @@ class ClusterBiologicalAgeEstimator:
             formatted_predicted_age = '{:.3f}'.format(predicted_age)
             print('|{:<{}}|{:<{}}|'.format(formatted_real_age, column_width, formatted_predicted_age, column_width))
 
-
         """
         print(np.unique(preds[mask]))
 
@@ -824,34 +500,70 @@ class ClusterBiologicalAgeEstimator:
         print("min:", np.nanmin(preds))
         print("max:", np.nanmax(preds))
         print("unique:", len(np.unique(preds)))
-        
+
         # Или подробнее:
         print("unique values:", np.unique(preds))"""
         if return_preds:
             return r2, mae, mse, corr, preds
         return r2, mae, mse, corr
 
+    def fit(self, X, y):
+        self.model = KMeans(n_clusters=self.n_clusters)
+        self.labels = self.model.fit_predict(X)
+        self.centers = self.model.cluster_centers_
 
-    ##########################################################################################
-    ############################## C-MEANS BIOLOGICAL AGE ESTIMATION #########################
-    ##########################################################################################
+        self.compute_cluster_ages(y)
 
-    def _train_cmeans(self,C, m=2.0):
-        self.ClAnalysis = ca.ClusterAnalysis()
+    def compute_cluster_ages(self, train_ages):
+        self.cluster_ages = {}
+        for c in range(self.n_clusters):
+            idx = np.where(self.labels == c)[0]
+            self.cluster_ages[c] = np.mean(train_ages[idx])
+
+    def predict(self, X):
+        labels = self.model.predict(X)
+        return np.array([self.cluster_ages[l] for l in labels])
+
+##########################################################################################
+############################## C-MEANS BIOLOGICAL AGE ESTIMATION #########################
+##########################################################################################
+
+class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
+    def __init__(self, dataframe, validation, m=2.0):
+        self.m = m
+        super().__init__(dataframe=dataframe, validation=validation)
+
+        # self.n_clusters = n_clusters
+
+    #def __init__(self, n_clusters, m=2.0):
+    #    self.n_clusters = n_clusters
+    #    self.m = m
+
+    #def _train_clustering_model(self, C):
+
+    #    self._train_cmeans(C, m=2)
+
+    def clusters_number_input(self):
         self.clustering_interface = ci.ClusteringInterface()
 
-        if C == None:
-            clusters_num = self.clustering_interface.cmeans_clustering_input()
-        else:
-            clusters_num = C
+        clusters_num = self.clustering_interface.cmeans_clustering_input()
+        return clusters_num
+
+    def _train_model(self,clusters_num):
+        self.ClAnalysis = ca.ClusterAnalysis()
+
         self.centers, self.u = \
-            self.ClAnalysis.cmeans_clustering(self.train_data_scaled, clusters_num)
+            self.ClAnalysis.cmeans_clustering(self.train_data_scaled, clusters_num, self.m)
+
+        pca = pca_complex.plot_pca(self.train_data_scaled, self.u, self.centers, False, None, False)
+
 
         """centers: numpy array shape (C, n_features) - центры кластеров в признаковом пространстве"""
-        clusters_bio_age_dict_AI = self.clusters_bio_age_c_means(self.train_ages, self.u,m)
+        clusters_bio_age_dict_AI = self.clusters_biological_age(self.train_ages, self.u, self.m)
         self.clusters_bio_age = [clusters_bio_age_dict_AI[k] for k in sorted(clusters_bio_age_dict_AI)]
 
-    def clusters_bio_age_c_means_handmade(self, train_ages_dataframe, u):
+
+    def clusters_biological_age_handmade(self, train_ages_dataframe, u):
 
         """Mean ariphmetic by each cluster bio age """
 
@@ -872,7 +584,7 @@ class ClusterBiologicalAgeEstimator:
 
         return clusters_bio_age
 
-    def clusters_bio_age_c_means(self, train_ages, u, m=2.0):   # Було m=1
+    def clusters_biological_age(self, train_ages, u, m=2.0):   # Було m=1
         """Calculate biological age for each cluster.
 
             input:
@@ -913,6 +625,7 @@ class ClusterBiologicalAgeEstimator:
             clusters_bio_age[index] = c_age
 
         return clusters_bio_age  # (C,)
+
 
     def membership_from_distances(self, x, centers, m=2.0, eps=5e-3): #m=2 eps=1e-12
         """
@@ -981,6 +694,19 @@ class ClusterBiologicalAgeEstimator:
             return np.nan
         return float(np.dot(u_x, cluster_ages) / denom)
 
+    def _evaluate(self):
+        # self.test_ages = self.test_ages.reset_index(drop=True)
+
+        r2, mae, mse, corr, preds = self.evaluate_on_test(
+            self.test_data_scaled,
+            self.test_ages,
+            self.clusters_bio_age,
+            self.centers,
+            m=2,
+            return_preds=True
+        )
+
+        return r2, mae, mse, corr, preds
 
     def evaluate_on_test(self, test_X, test_ages, cluster_ages, centers, m=3.0, return_preds=False):
         """
@@ -1025,33 +751,23 @@ class ClusterBiologicalAgeEstimator:
             return r2, mae, mse, corr, preds
         return r2, mae, mse, corr
 
+    def fit(self, X, y):
+        self.centers, self.u = fuzzy_c_means_fit(X, C=self.n_clusters, m=self.m)
+        self.compute_cluster_ages(y)
 
-    def _evaluate(self):
-        #self.test_ages = self.test_ages.reset_index(drop=True)
+    def compute_cluster_ages(self, train_ages):
+        weights = self.u ** self.m
+        numer = weights.dot(train_ages)
+        denom = weights.sum(axis=1)
+        self.cluster_ages = numer / denom
 
-        if self.clustering_type == ClusteringType.k_means:
-            r2, mae, mse, corr, preds = self.evaluate_on_test_kmeans(
-                self.test_data_scaled,
-                self.test_ages,
-                self.clusters_bio_age,
-                self.centers,
-                return_preds=True
-            )
-
-        elif self.clustering_type == ClusteringType.c_means:
-            r2, mae, mse, corr, preds = self.evaluate_on_test(
-                self.test_data_scaled,
-                self.test_ages,
-                self.clusters_bio_age,
-                self.centers,
-                m=2,
-                return_preds=True
-            )
-        return r2, mae, mse, corr, preds
-
-
-
-
+    def predict(self, X):
+        preds = []
+        for x in X:
+            u_x = membership_from_distances(x, self.centers, self.m)
+            age = np.sum(self.cluster_ages * u_x)
+            preds.append(age)
+        return np.array(preds)
 
 
 
@@ -1140,10 +856,21 @@ if __name__ == '__main__':
     print(dataframe)
 
 
+    cluster_biological_age_estimator = KMeansClusterBiologicalAgeEstimator(dataframe=dataframe, validation=Validation.simple)
 
-    cluster_biological_age_estimator = ClusterBiologicalAgeEstimator(dataframe=dataframe, clustering_type=ClusteringType.c_means, validation=Validation.cross_validation)
+    #cluster_biological_age_estimator = CMeansClusterBiologicalAgeEstimator(dataframe=dataframe, validation=Validation.simple, m=2.0)
+    cluster_biological_age_estimator._split_dataset_on_training_and_test()
+    #pc.plot_pca_cumulative(cluster_biological_age_estimator.dataframe)
+    #cluster_biological_age_estimator._prepare_validation_split()
+    """
+        def _train_clustering_model(self):
 
+            if self.clustering_type == ClusteringType.k_means:
+                self._train_kmeans()
 
+            elif self.clustering_type == ClusteringType.c_means:
+                self._train_cmeans()
+        """
     #clusterAnalysis = ca.ClusterAnalysis()
     # clusterAnalysis.elbow(scaled, range(1,11))
 
