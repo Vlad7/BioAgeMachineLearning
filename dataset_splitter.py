@@ -5,7 +5,7 @@ from sklearn.model_selection import train_test_split
 
 import numpy as np
 import enum as e
-
+import result as r
 class Validation(e.Enum):
     simple = 1
     cross_validation = 2
@@ -328,14 +328,14 @@ class DatasetSplitter:
             dataframe, age_bins=True
         )
 
-        sets_dictionary = {}
+        dict = {}
 
-        sets_dictionary["train_data"] = train_data
-        sets_dictionary["test_data"] = test_data
-        sets_dictionary["train_ages"] = train_ages
-        sets_dictionary["test_ages"] = test_ages
+        dict[r.Result.train_data] = train_data
+        dict[r.Result.test_data] = test_data
+        dict[r.Result.train_ages] = train_ages
+        dict[r.Result.test_ages] = test_ages
 
-        return sets_dictionary
+        return dict
 
 
     def run_cross_split(self, dataframe, folds=5):
@@ -371,18 +371,19 @@ class DatasetSplitter:
     def cross_validate_cluster_model(self, X, ages, folds=5):
         kf = KFold(n_splits=folds, shuffle=True, random_state=42)
 
-        sets = []
-        for X_train, X_test, y_train, y_test in self.stratified_kfold_age(X, ages, folds=5):
+        folds_dict = {}
+
+        for fold_idx, (X_train, X_test, y_train, y_test) in enumerate(self.stratified_kfold_age(X, ages, folds=5)):
             sets_dictionary = {}
 
-            sets_dictionary["train_data"] = X_train
-            sets_dictionary["test_data"] = X_test
-            sets_dictionary["train_ages"] = y_train
-            sets_dictionary["test_ages"] = y_test
+            sets_dictionary[r.Result.train_data] = X_train
+            sets_dictionary[r.Result.test_data] = X_test
+            sets_dictionary[r.Result.train_ages] = y_train
+            sets_dictionary[r.Result.test_ages] = y_test
 
-            sets.append(sets_dictionary)
+            folds_dict[fold_idx] = sets_dictionary
 
-        return sets
+        return folds_dict
         ###################################################################
         ###################################################################
         ###################################################################

@@ -48,8 +48,7 @@ class Validation(e.Enum):
     simple = 1
     cross_validation = 2
 
-
-
+import result as r
 
 
 
@@ -58,27 +57,18 @@ class BaseClusterBiologicalAgeEstimator:
     def __init__ (self, dataframe, validation):
         self.dataframe = dataframe
         self.validation = validation
-        self.folds = []
-        self.scaled_folds = []
-        self.folds_centers = []
-        self.folds_membership = []
-        self.folds_clusters_bio_age =
         self.results = {}
+        #self.folds = []
+        #self.scaled_folds = []
+        #self.folds_centers = []
+        #self.folds_membership = []
+        #self.folds_clusters_bio_age =
+
 
         # 1. Валидация
         # ClAnalysisMale.minimal_spanning_tree_clustering()
 
-    self.ClAnalysis = ca.ClusterAnalysis()
-    self.clustering_interface = ci.ClusteringInterface()
 
-    self.ClAnalysis.elbow(train_data_scaled, range(1, 11))
-
-    self.centers, self.labels = \
-        self.ClAnalysis.kmeans_clustering(train_data_scaled, clusters_num)
-
-    pca = pca_complex.plot_pca(train_data_scaled, self.labels, self.centers, False, None, False)
-
-    self.clusters_bio_age = self.clusters_biological_age(train_ages, self.labels)
 
     def _split_dataset_on_training_and_test(self):
         """Select validation split type"""
@@ -86,11 +76,11 @@ class BaseClusterBiologicalAgeEstimator:
 
         if self.validation == Validation.simple:
             set_dict = self.splitter.run_simple_split(self.dataframe)
-            self.folds.append(set_dict)
+            self.results[0] = set_dict
 
         elif self.validation == Validation.cross_validation:
-            sets = self.splitter.run_cross_split(self.dataframe)  # cross-validation не требует тренировки на одном сплите
-            self.folds = sets
+            folds_dict = self.splitter.run_cross_split(self.dataframe)  # cross-validation не требует тренировки на одном сплите
+            self.results = folds_dict
 
             return  # important Можно остановить выполнение здесь
 
@@ -99,19 +89,25 @@ class BaseClusterBiologicalAgeEstimator:
 
         self.scaler = StandardScaler()
 
-        for fold in self.folds:
+        for fold in self.results.keys():
 
-            dict = {}
             # self.train_data_scaled = self.scaler.fit_transform(self.train_data.values)
             # self.test_data_scaled = self.scaler.transform(self.test_data.values)
-            train_data_scaled = self.scaler.fit_transform(fold["train_data"])
-            test_data_scaled = self.scaler.transform(fold["test_data"])
+            train_data_scaled = self.scaler.fit_transform(self.results[fold][r.Result.train_data])
+            test_data_scaled = self.scaler.transform(self.results[fold][r.Result.test_data])
+
+            self.results[fold][r.Result.train_data_scaled] = train_data_scaled
+            self.results[fold][r.Result.test_data_scaled] = test_data_scaled
 
 
-            dict["train_data"] = train_data_scaled
-            dict["test_data"] = test_data_scaled
 
-            self.scaled_folds.append(dict)
+    def work_process(self):
+
+        pass
+
+
+
+
 
 
     def _process(self):
@@ -126,8 +122,8 @@ class BaseClusterBiologicalAgeEstimator:
             clusters_number = self.clusters_number_input()
 
 
-        for i in range(len(self.scaled_folds)):
-            pca = pca_complex.plot_pca(self.scaled_folds[i]["train_data"], None)
+        for fold_key in self.results.keys():
+            pca = pca_complex.plot_pca(self.results[fold_key][r.Result.train_data_scaled], None)
 
             if self.validation == Validation.simple:
                 clusters_number = self.clusters_number_input()
@@ -138,10 +134,23 @@ class BaseClusterBiologicalAgeEstimator:
             # 3. кластеризация и предсказания
             # 3. Обучение выбранной кластеризацией
             # old self._train_clustering_model()
-            self._train_model(self.scaled_folds[i]["train_data"], self.folds[i]["train_ages"] ,clusters_number)  # self.train_data_scaled)
+            centers, u, clusters_bio_age = (
+                self._train_model(self.results[fold_key][r.Result.train_data_scaled],
+                                  self.results[fold_key][r.Result.train_ages] ,clusters_number))  # self.train_data_scaled)
+
+            self.results[fold_key][r.Result.centers] = centers
+            self.results[fold_key][r.Result.u] = u
+            self.results[fold_key][r.Result.clusters_biological_age] = clusters_bio_age
 
             # 4. оценка
-            r2, mae, mse, corr, preds = self._evaluate()
+            r2, mae, mse, corr, preds = self._evaluate(self.results[fold_key][r.Result.test_data_scaled],self.results[fold_key][r.Result.test_ages],
+                                                       self.results[fold_key][r.Result.clusters_biological_age], self.results[fold_key][r.Result.centers])
+
+            self.results[fold_key][r.Result.r2] = r2
+            self.results[fold_key][r.Result.mae] = mae
+            self.results[fold_key][r.Result.mse] = mse
+            self.results[fold_key][r.Result.correlation] = corr
+            self.results[fold_key][r.Result.predicts] = preds
 
             preds = np.array(preds)
 
@@ -174,6 +183,8 @@ class BaseClusterBiologicalAgeEstimator:
         print("Середній MAE:", np.mean(maes))
         print("Середня кореляція:", np.mean(correlations))
         print("Середній R2:", np.mean(r2_scores_list))
+
+
 
         """
     def scale(self, data):
@@ -225,57 +236,6 @@ class BaseClusterBiologicalAgeEstimator:
 
 
     # self.make_all_processes()
-    def work_process(self):
-
-        maes = []
-        correlations = []
-        r2_scores_list = []
-        # Scaling
-        self._scale_data()
-        # scaler = StandardScaler()
-        # self.train_data_scaled = scaler.fit_transform(self.train_data)
-        # self.test_data_scaled = scaler.transform(self.test_data)
-
-        pca = pca_complex.plot_pca(self.train_data_scaled, None)
-        # 3. кластеризация и предсказания
-        # 3. Обучение выбранной кластеризацией
-        # old self._train_clustering_model()
-        self._train_model(C)  # self.train_data_scaled)
-
-        # 4. оценка
-        r2, mae, mse, corr, preds = self._evaluate()
-
-        preds = np.array(preds)
-
-        # X_train, X_test = X[train_idx], X[test_idx]
-        # y_train, y_test = ages[train_idx], ages[test_idx]
-
-        # --- 1. Тренуємо кластеризацію ---
-        # centers, u = fuzzy_c_means_fit(X_train, C=C, m=m)
-
-        # --- 2. Обчислюємо біологічний вік кожного кластера ---
-        # cluster_ages = clusters_bio_age_c_means(y_train, u, m=m)
-
-        # --- 3. Прогнозуємо вік на тесті ---
-        # preds = []
-        # for x in X_test:
-        #    preds.append(predict_age_for_sample(x, cluster_ages, centers, m=m))
-        # preds = np.array(preds)
-
-        # --- 4. Метрики ---
-        # mae = np.mean(np.abs(preds - y_test))
-        maes.append(mae)
-
-        # corr = np.corrcoef(preds, y_test)[0, 1]
-        correlations.append(corr)
-
-        # r2 = r2_score(y_test, preds)
-        r2_scores_list.append(r2)
-
-        print("MAE по фолдам:", maes)
-        print("Середній MAE:", np.mean(maes))
-        print("Середня кореляція:", np.mean(correlations))
-        print("Середній R2:", np.mean(r2_scores_list))
 
     def ages_distribution(self, rounded_intervals=True):
 
@@ -375,12 +335,14 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
 
         self.ClAnalysis.elbow(train_data_scaled, range(1, 11))
 
-        self.centers, self.labels = \
+        centers, labels = \
             self.ClAnalysis.kmeans_clustering(train_data_scaled, clusters_num)
 
-        pca = pca_complex.plot_pca(train_data_scaled, self.labels, self.centers, False, None, False)
+        pca = pca_complex.plot_pca(train_data_scaled, labels, centers, False, None, False)
 
-        self.clusters_bio_age = self.clusters_biological_age(train_ages, self.labels)
+        clusters_bio_age = self.clusters_biological_age(train_ages, labels)
+
+        return centers, labels, clusters_bio_age
 
 
 
@@ -456,14 +418,14 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
 
         return bio_age[min_index]
 
-    def _evaluate(self):
+    def _evaluate(self, test_data_scaled, test_ages, clusters_bio_age, centers):
         # self.test_ages = self.test_ages.reset_index(drop=True)
 
         r2, mae, mse, corr, preds = self.evaluate_on_test(
-            self.test_data_scaled,
-            self.test_ages,
-            self.clusters_bio_age,
-            self.centers,
+            test_data_scaled,
+            test_ages,
+            clusters_bio_age,
+            centers,
             return_preds=True
         )
 
@@ -616,19 +578,21 @@ class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         clusters_num = self.clustering_interface.cmeans_clustering_input()
         return clusters_num
 
-    def _train_model(self, train_data_scaled, clusters_num):
+    def _train_model(self, train_data_scaled, train_ages, clusters_num):
         self.ClAnalysis = ca.ClusterAnalysis()
 
-        self.centers, self.u = \
+        centers, u = \
             self.ClAnalysis.cmeans_clustering(train_data_scaled, clusters_num, self.m)
 
-        pca = pca_complex.plot_pca(train_data_scaled, self.u, self.centers, False, None, False)
+        pca = pca_complex.plot_pca(train_data_scaled, u, centers, False, None, False)
 
 
         """centers: numpy array shape (C, n_features) - центры кластеров в признаковом пространстве"""
-        clusters_bio_age_dict_AI = self.clusters_biological_age(self.train_ages, self.u, self.m)
-        self.clusters_bio_age = [clusters_bio_age_dict_AI[k] for k in sorted(clusters_bio_age_dict_AI)]
+        clusters_bio_age_dict_AI = self.clusters_biological_age(train_ages, u, self.m)
 
+        clusters_bio_age = [clusters_bio_age_dict_AI[k] for k in sorted(clusters_bio_age_dict_AI)]
+
+        return centers, u, clusters_bio_age
 
     def clusters_biological_age_handmade(self, train_ages_dataframe, u):
 
@@ -761,19 +725,22 @@ class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
             return np.nan
         return float(np.dot(u_x, cluster_ages) / denom)
 
-    def _evaluate(self):
+    def _evaluate(self, test_data_scaled, test_ages, clusters_bio_age, centers):
         # self.test_ages = self.test_ages.reset_index(drop=True)
 
         r2, mae, mse, corr, preds = self.evaluate_on_test(
-            self.test_data_scaled,
-            self.test_ages,
-            self.clusters_bio_age,
-            self.centers,
+            test_data_scaled,
+            test_ages,
+            clusters_bio_age,
+            centers,
             m=2,
             return_preds=True
         )
 
         return r2, mae, mse, corr, preds
+
+
+
 
     def evaluate_on_test(self, test_X, test_ages, cluster_ages, centers, m=3.0, return_preds=False):
         """
@@ -923,7 +890,7 @@ if __name__ == '__main__':
     print(dataframe)
 
 
-    cluster_biological_age_estimator = KMeansClusterBiologicalAgeEstimator(dataframe=dataframe, validation=Validation.simple)
+    cluster_biological_age_estimator = KMeansClusterBiologicalAgeEstimator(dataframe=dataframe, validation=Validation.cross_validation)
 
     #cluster_biological_age_estimator = CMeansClusterBiologicalAgeEstimator(dataframe=dataframe, validation=Validation.simple, m=2.0)
     cluster_biological_age_estimator._split_dataset_on_training_and_test()
