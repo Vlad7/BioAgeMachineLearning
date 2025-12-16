@@ -5,15 +5,15 @@ from sklearn.model_selection import train_test_split
 
 import numpy as np
 import enum as e
-import result as r
+import fold as f
 class Validation(e.Enum):
     simple = 1
     cross_validation = 2
 
 class DatasetSplitter:
 
-    def __init__(self):
-        pass
+    def __init__(self, validation):
+        self.validation = validation
 
     #######################################################################################
     ############ SPLIT ON TRAIN AND TEST DATASETS BY AGE BINS OR SIMPLE METHOD ############
@@ -270,7 +270,7 @@ class DatasetSplitter:
 
         return train_data, test_data, train_ages, test_ages
 
-    def split_on_train_and_test_datasets(self, data, age_bins=True):
+    def split_on_train_and_test_datasets(self, data, RANDOM_STATE, age_bins=True):
         """  Split dataset on train and test datasets
              input:
                 data - dataset
@@ -284,7 +284,7 @@ class DatasetSplitter:
         test_ages = pd.DataFrame()
 
         if age_bins:
-            train_data, test_data, train_ages, test_ages = self.split_on_train_and_test_datasets_based_on_age_bins(data)
+            train_data, test_data, train_ages, test_ages = self.split_on_train_and_test_datasets_based_on_age_bins(data, random_state=RANDOM_STATE)
 
         else:
             train_data, test_data, train_ages, test_ages = self.split_on_train_and_test_datasets_without_bins(data)
@@ -316,38 +316,52 @@ class DatasetSplitter:
         ####################################################### VALIDATION ################################################
         ###################################################################################################################
 
+    def split(self, dataframe, RANDOM_STATE):
+        """Select validation split type"""
 
+        folds = {}
 
-    def run_simple_split(self, dataframe):
+        if self.validation == Validation.simple:
+            set_dict = self.run_simple_split(dataframe, RANDOM_STATE=RANDOM_STATE)
+            folds[0] = set_dict
+            return folds
+
+        elif self.validation == Validation.cross_validation:
+            folds = self.run_cross_split(
+                dataframe, RANDOM_STATE)  # cross-validation не требует тренировки на одном сплите
+
+            return folds
+
+    def run_simple_split(self, dataframe, RANDOM_STATE):
         """Run simple split"""
         # 1. train/test split
         (train_data,
          test_data,
          train_ages,
          test_ages) = self.split_on_train_and_test_datasets(
-            dataframe, age_bins=True
+            dataframe, RANDOM_STATE=RANDOM_STATE, age_bins=True
         )
 
         dict = {}
 
-        dict[r.Result.train_data] = train_data
-        dict[r.Result.test_data] = test_data
-        dict[r.Result.train_ages] = train_ages
-        dict[r.Result.test_ages] = test_ages
+        dict[f.Fold.train_data] = train_data
+        dict[f.Fold.test_data] = test_data
+        dict[f.Fold.train_ages] = train_ages
+        dict[f.Fold.test_ages] = test_ages
 
         return dict
 
 
-    def run_cross_split(self, dataframe, folds=5):
+    def run_cross_split(self, dataframe, RANDOM_STATE, folds=5):
         df = dataframe
         # X = df.drop(columns=["age"]).values # Убираем Age из датафрейма
         # ages = df["age"].values # Сохраняем колонку в отдельную переменную
         X = df.drop(columns=["age"])  # Убираем Age из датафрейма
         ages = df["age"]  # Сохраняем колонку в отдельную переменную
 
-        return self.cross_validate_cluster_model(X, ages, folds=folds)
+        return self.cross_validate_cluster_model(X, ages, RANDOM_STATE, folds=folds)
 
-    def stratified_kfold_age(self, X, y, folds=5):
+    def stratified_kfold_age(self, X, y, RANDOM_STATE, folds=5):
         """!!!!!!!!!!!!!!!!!!!!!!!!
             make years not quantiles???
         """
@@ -357,7 +371,7 @@ class DatasetSplitter:
         # Генеруємо вікові бiни (квантілі)
         y_bins = pd.qcut(y, q=10, duplicates='drop', labels=False)
 
-        skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=42)
+        skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=RANDOM_STATE)
 
         for train_indexes, test_indexes in skf.split(X, y_bins):
             X_train = X.iloc[train_indexes].reset_index(drop=True)
@@ -368,18 +382,18 @@ class DatasetSplitter:
 
             yield X_train, X_test, y_train, y_test
 
-    def cross_validate_cluster_model(self, X, ages, folds=5):
+    def cross_validate_cluster_model(self, X, ages, RANDOM_STATE, folds=5):
         kf = KFold(n_splits=folds, shuffle=True, random_state=42)
 
         folds_dict = {}
 
-        for fold_idx, (X_train, X_test, y_train, y_test) in enumerate(self.stratified_kfold_age(X, ages, folds=5)):
+        for fold_idx, (X_train, X_test, y_train, y_test) in enumerate(self.stratified_kfold_age(X, ages, RANDOM_STATE, folds=5)):
             sets_dictionary = {}
 
-            sets_dictionary[r.Result.train_data] = X_train
-            sets_dictionary[r.Result.test_data] = X_test
-            sets_dictionary[r.Result.train_ages] = y_train
-            sets_dictionary[r.Result.test_ages] = y_test
+            sets_dictionary[f.Fold.train_data] = X_train
+            sets_dictionary[f.Fold.test_data] = X_test
+            sets_dictionary[f.Fold.train_ages] = y_train
+            sets_dictionary[f.Fold.test_ages] = y_test
 
             folds_dict[fold_idx] = sets_dictionary
 

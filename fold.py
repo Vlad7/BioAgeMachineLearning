@@ -1,6 +1,7 @@
 import enum as e
 
-class Result(e.Enum):
+
+class Fold(e.Enum):
     train_data = 1
     test_data = 2
     train_ages = 3

@@ -28,7 +28,7 @@ from scipy.spatial import distance
 from scipy.stats import pearsonr
 from sklearn.preprocessing import StandardScaler    #Standardize features by removing the mean and scaling to unit variance.
 from sklearn.decomposition import PCA
-
+import copy
 
 from sklearn.model_selection import train_test_split
 from sklearn.cluster import KMeans
@@ -39,71 +39,73 @@ import clustering_interfaces as ci
 import enum as e
 from sklearn.metrics import r2_score
 import dataset_splitter as ds
-
+import dataset_info as di
+import fill_empty as fe
 class ClusteringType(e.Enum):
     k_means = 1
     c_means = 2
 
-class Validation(e.Enum):
-    simple = 1
-    cross_validation = 2
-
-import result as r
 
 
+import fold as f
+import age_bin_imputer as abi
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
 
 class BaseClusterBiologicalAgeEstimator:
 
-    def __init__ (self, dataframe, validation):
-        self.dataframe = dataframe
+    def __init__ (self, folds, validation):
+        """Constructor.
+            input:
+                folds - dictionary with fold number as key and dictionary as value.
+                        For that dictionary there are 'train_data', 'test_data', 'train_ages',
+                        'test_ages' as keys (from fold.py) and values as dataframes"""
+
+        self.folds = folds #Даний словник в подальшій роботі доповнюється іншими ключами
+                           #з fold.py.
         self.validation = validation
-        self.results = {}
         #self.folds = []
         #self.scaled_folds = []
         #self.folds_centers = []
         #self.folds_membership = []
         #self.folds_clusters_bio_age =
+        train_df = fold[f.Fold.train_data]
+        train_ages = fold[f.Fold.train_ages]
+
+        train_ages_df = pd.concat([train_ages, train_df], axis=1)
+
+        val_df = fold[f.Fold.test_data]
+        val_ages = fold[f.Fold.test_ages]
+
+        val_ages_df = pd.concat([val_ages, val_df], axis=1)
+
+        NUMERIC_COLS = train_df.columns.tolist()
+        # 1. імпутація (FIT на train)
+        imputer = abi.AgeBinImputer(bin_width=5, features=NUMERIC_COLS)
+        train_ages_df_imputed = imputer.fit_transform(train_ages_df)
+        val_ages_df_imputed = imputer.transform(val_ages_df)
+
+
 
 
         # 1. Валидация
         # ClAnalysisMale.minimal_spanning_tree_clustering()
-
-
-
-    def _split_dataset_on_training_and_test(self):
-        """Select validation split type"""
-        self.splitter = ds.DatasetSplitter()
-
-        if self.validation == Validation.simple:
-            set_dict = self.splitter.run_simple_split(self.dataframe)
-            self.results[0] = set_dict
-
-        elif self.validation == Validation.cross_validation:
-            folds_dict = self.splitter.run_cross_split(self.dataframe)  # cross-validation не требует тренировки на одном сплите
-            self.results = folds_dict
-
-            return  # important Можно остановить выполнение здесь
 
     def _scale_data(self):
         """Scaling"""
 
         self.scaler = StandardScaler()
 
-        for fold in self.results.keys():
+        for fold in self.folds.keys():
 
             # self.train_data_scaled = self.scaler.fit_transform(self.train_data.values)
             # self.test_data_scaled = self.scaler.transform(self.test_data.values)
-            train_data_scaled = self.scaler.fit_transform(self.results[fold][r.Result.train_data])
-            test_data_scaled = self.scaler.transform(self.results[fold][r.Result.test_data])
+            train_data_scaled = self.scaler.fit_transform(self.folds[fold][f.Fold.train_data])
+            test_data_scaled = self.scaler.transform(self.folds[fold][f.Fold.test_data])
 
-            self.results[fold][r.Result.train_data_scaled] = train_data_scaled
-            self.results[fold][r.Result.test_data_scaled] = test_data_scaled
-
-
-
-    def work_process(self):
-
-        pass
+            self.folds[fold][f.Fold.train_data_scaled] = train_data_scaled
+            self.folds[fold][f.Fold.test_data_scaled] = test_data_scaled
 
 
 
@@ -116,16 +118,16 @@ class BaseClusterBiologicalAgeEstimator:
         correlations = []
         r2_scores_list = []
 
-        if self.validation == Validation.simple:
+        if self.validation == ds.Validation.simple:
             pass
         else:
             clusters_number = self.clusters_number_input()
 
 
-        for fold_key in self.results.keys():
-            pca = pca_complex.plot_pca(self.results[fold_key][r.Result.train_data_scaled], None)
+        for fold_key in self.folds.keys():
+            pca = pca_complex.plot_pca(self.folds[fold_key][f.Fold.train_data_scaled], None)
 
-            if self.validation == Validation.simple:
+            if self.validation == ds.Validation.simple:
                 clusters_number = self.clusters_number_input()
 
             else:
@@ -135,22 +137,22 @@ class BaseClusterBiologicalAgeEstimator:
             # 3. Обучение выбранной кластеризацией
             # old self._train_clustering_model()
             centers, u, clusters_bio_age = (
-                self._train_model(self.results[fold_key][r.Result.train_data_scaled],
-                                  self.results[fold_key][r.Result.train_ages] ,clusters_number))  # self.train_data_scaled)
+                self._train_model(self.folds[fold_key][f.Fold.train_data_scaled],
+                                  self.folds[fold_key][f.Fold.train_ages] ,clusters_number))  # self.train_data_scaled)
 
-            self.results[fold_key][r.Result.centers] = centers
-            self.results[fold_key][r.Result.u] = u
-            self.results[fold_key][r.Result.clusters_biological_age] = clusters_bio_age
+            self.folds[fold_key][f.Fold.centers] = centers
+            self.folds[fold_key][f.Fold.u] = u
+            self.folds[fold_key][f.Fold.clusters_biological_age] = clusters_bio_age
 
             # 4. оценка
-            r2, mae, mse, corr, preds = self._evaluate(self.results[fold_key][r.Result.test_data_scaled],self.results[fold_key][r.Result.test_ages],
-                                                       self.results[fold_key][r.Result.clusters_biological_age], self.results[fold_key][r.Result.centers])
+            r2, mae, mse, corr, preds = self._evaluate(self.folds[fold_key][f.Fold.test_data_scaled],self.folds[fold_key][f.Fold.test_ages],
+                                                       self.folds[fold_key][f.Fold.clusters_biological_age], self.folds[fold_key][f.Fold.centers])
 
-            self.results[fold_key][r.Result.r2] = r2
-            self.results[fold_key][r.Result.mae] = mae
-            self.results[fold_key][r.Result.mse] = mse
-            self.results[fold_key][r.Result.correlation] = corr
-            self.results[fold_key][r.Result.predicts] = preds
+            self.folds[fold_key][f.Fold.r2] = r2
+            self.folds[fold_key][f.Fold.mae] = mae
+            self.folds[fold_key][f.Fold.mse] = mse
+            self.folds[fold_key][f.Fold.correlation] = corr
+            self.folds[fold_key][f.Fold.predicts] = preds
 
             preds = np.array(preds)
 
@@ -315,8 +317,8 @@ class BaseClusterBiologicalAgeEstimator:
 #################################################################################################
 
 class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
-    def __init__(self, dataframe, validation):
-        super().__init__(dataframe=dataframe, validation=validation)
+    def __init__(self, folds, validation):
+        super().__init__(folds=folds, validation=validation)
         #self.n_clusters = n_clusters
 
     #def _train_clustering_model(self, C):
@@ -500,7 +502,7 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         corr, _ = pearsonr(test_ages[mask], preds[mask])  # Flatten для векторів
         r2 = r2_score(test_ages[mask], preds[mask])
 
-        print('Model results:')
+        print('Model folds:')
         print('R2:', r2)
         print("MAE: {0}; | MAX: {1}; | MIN: {2}".format(mae, max_error, min_error))
         print("MSE: {0}".format(mse))
@@ -558,9 +560,9 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
 ##########################################################################################
 
 class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
-    def __init__(self, dataframe, validation, m=2.0):
+    def __init__(self, folds, validation, m=2.0):
         self.m = m
-        super().__init__(dataframe=dataframe, validation=validation)
+        super().__init__(folds=folds, validation=validation)
 
         # self.n_clusters = n_clusters
 
@@ -774,7 +776,7 @@ class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         corr, _ = pearsonr(test_ages[mask], preds[mask])  # Flatten для векторів
         r2 = r2_score(test_ages[mask], preds[mask])
 
-        print('Model results:')
+        print('Model folds:')
         print('R2:', r2)
         print("MAE: {0}; | MAX: {1}; | MIN: {2}".format(mae, max_error, min_error))
         print("MSE: {0}".format(mse))
@@ -885,15 +887,109 @@ if __name__ == '__main__':
     """
 
     # Fill empty
-    # fe.create_filled(provider, version, type_, sex, age_lower, age_upper)
-    dataframe = ppdl.load_dataset(provider, version, type_, sex, is_hight_correlated_with_age)
+    dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=8, imputing_method=di.ImputingMethod.mean)
+    #fe.create_filled(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=6, imputing_method=di.ImputingMethod.mean)
+
+    valid = ds.Validation.simple
+    splitter = ds.DatasetSplitter(validation=valid)
+    folds = splitter.split(dataframe, RANDOM_STATE=42)
+
+    cluster_biological_age_estimator = KMeansClusterBiologicalAgeEstimator(folds=copy.deepcopy(folds), validation=valid)
+
+    features = dataframe.drop("age", axis='columns').columns.tolist()
+    # NUMERIC_COLS = train_df.columns.tolist()
+    """[
+        "alp", "creat_umol", "glucose_mmol",
+        "hdl", "ldl", "trig", "totchol"
+    ]"""
+
+    pipeline = Pipeline(steps=[
+        ("age_imputer", abi.AgeBinImputer(
+            age_col="age",
+            features=features,
+            bin_width=5
+        )),
+        ("scaler", StandardScaler()),
+        ("cluster", KMeans(n_clusters=3, random_state=42))
+    ])
+
+    #pipeline.fit(train_df)
+    labels = pipeline.predict(test_df)
+
+    results = []
+
+
+    for key, fold in folds.items():
+        train_date = fold[f.Fold.train_data]
+        train_ages = fold[f.Fold.train_ages]
+
+        train_ages_data = pd.concat([train_ages, train_date], axis=1)
+
+        val_data  = fold[f.Fold.test_data]
+        val_ages = fold[f.Fold.test_ages]
+
+        val_ages_data = pd.concat([val_ages, val_data], axis=1)
+
+
+        pipeline.fit(train_ages_data)
+
+        # transform + clustering
+        val_transformed = pipeline[:-1].transform(val_ages_data)
+        labels = pipeline[-1].predict(val_transformed)
+
+        results.append({
+            "fold": key,
+            "labels": labels
+        })
+
+
+
+        # 1. імпутація (FIT на train)
+
+        train_ages_df_imputed = imputer.fit_transform(train_ages_df)
+        val_ages_df_imputed = imputer.transform(val_ages_df)
+
+        #train_df_imputed = train_ages_df_imputed.drop("age", axis='columns')
+        #val_df_imputed = val_ages_df_imputed.drop("age", axis="columns")
+
+        # 2. масштабування
+        scaler = StandardScaler()
+        scaler.fit(train_ages_df_imputed[NUMERIC_COLS])
+
+        X_train_scaled = scaler.transform(train_ages_df_imputed[NUMERIC_COLS])
+        X_val_scaled = scaler.transform(val_ages_df_imputed[NUMERIC_COLS])
+
+
+
+
+        # 3. кластеризація
+        kmeans = KMeans(n_clusters=k, random_state=42)
+        kmeans.fit(X_train)
+
+        val_clusters = kmeans.predict(X_val)
+
+        # 4. оцінка
+        score = silhouette_score(X_val, val_clusters)
+        results.append(score)
+
+    filled_empty = fe.fill_empty(dataframe, method)
+    filled_type = method.name
+
+    fe.print_title(filled_empty, sex.name, TitleStatus.after.name)
+    print_dataset(filled_empty)
+    dataframe = ppdl.load_dataset(provider, version, type_, sex, di.ImputingMethod.default,  is_hight_correlated_with_age)
     print(dataframe)
 
 
-    cluster_biological_age_estimator = KMeansClusterBiologicalAgeEstimator(dataframe=dataframe, validation=Validation.cross_validation)
+    \
+
+
 
     #cluster_biological_age_estimator = CMeansClusterBiologicalAgeEstimator(dataframe=dataframe, validation=Validation.simple, m=2.0)
-    cluster_biological_age_estimator._split_dataset_on_training_and_test()
+    cluster_biological_age_estimator._scale_data()
+    cluster_biological_age_estimator._process()
+
+    cluster_biological_age_estimator = CMeansClusterBiologicalAgeEstimator(folds=copy.deepcopy(folds), validation=valid)
     cluster_biological_age_estimator._scale_data()
     cluster_biological_age_estimator._process()
     #pc.plot_pca_cumulative(cluster_biological_age_estimator.dataframe)

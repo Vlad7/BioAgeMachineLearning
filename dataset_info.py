@@ -48,3 +48,9 @@ class Sex(Enum):
     Male = 1     #1-Both?
     Female = 2
     Both_sexes = 3 #Both or Male?
+
+class ImputingMethod(Enum):
+    linear = 1
+    polynomial = 2
+    mean = 3
+    default = 4

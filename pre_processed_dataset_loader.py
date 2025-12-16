@@ -6,12 +6,19 @@ import pandas as pd
 import sys
 import dataset_info as di
 import features_determinator as fd
+import enum as e
 
-def load_dataset(provider, version, dataset_type, sex, is_hight_correlated_with_age=False):
+
+
+
+def load_dataset(provider, version, dataset_type, sex, imputing_method=di.ImputingMethod.default, is_hight_correlated_with_age=False):
 
     features = ["age"]
     dataset_attributes, method = fd.determine_features_and_method(provider,version,dataset_type,is_hight_correlated_with_age)
     features.extend(dataset_attributes)
+
+    if imputing_method != di.ImputingMethod.default:
+        method = imputing_method.name
 
     file_path = f"../datasets/{provider.name}/{version.name}/Excel/Filled empty/{dataset_type.name.lower()}_filled_empty_by_{method}_method.xlsx"
 

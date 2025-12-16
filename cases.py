@@ -9,7 +9,7 @@ def case_1():
     age_upper = 30
     is_hight_correlated_with_age = False
 
-    return
+    return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age
 
 
 def case_2():

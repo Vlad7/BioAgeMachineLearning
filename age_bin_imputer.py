@@ -1,0 +1,104 @@
+import numpy as np
+import pandas as pd
+from sklearn.base import BaseEstimator, TransformerMixin
+
+class AgeBinImputer(BaseEstimator, TransformerMixin):
+    def __init__(self, age_col="age", features=None, bin_width=5):
+        self.age_col = age_col
+        self.features = features
+        self.bin_width = bin_width
+
+        self.bins_ = None
+        self.bin_centers_ = None
+        self.bin_means_ = None
+        self.global_means_ = None
+
+
+
+
+    def fit(self, X, y=None):
+        df = X.copy()
+
+        age_min = int(df[self.age_col].min())
+        age_max = int(df[self.age_col].max())
+
+        self.bins_ = np.arange(
+            age_min,
+            age_max + self.bin_width,
+            self.bin_width
+        )
+
+        df["age_bin"] = pd.cut(
+            df[self.age_col],
+            bins=self.bins_,
+            include_lowest=True
+        )
+
+        # mean по бінах
+        self.bin_means_ = (
+            df
+            .groupby("age_bin", observed=True)[self.features]
+            .mean()
+        )
+
+        # глобальні середні (train)
+        self.global_means_ = df[self.features].mean()
+
+        # центри бінів для nearest
+        self.bin_centers_ = {
+            interval: (interval.left + interval.right) / 2
+            for interval in self.bin_means_.index
+        }
+
+        return self
+
+    def _nearest_bin(self, age_bin):
+        if pd.isna(age_bin):
+            return None
+        center = (age_bin.left + age_bin.right) / 2
+        return min(
+            self.bin_centers_,
+            key=lambda b: abs(self.bin_centers_[b] - center)
+        )
+
+    def transform(self, X):
+        df = X.copy()
+
+        df["age_bin"] = pd.cut(
+            df[self.age_col],
+            bins=self.bins_,
+            include_lowest=True
+        )
+
+        for col in self.features:
+            values = df[col]
+
+            # 1️⃣ пряме мапування
+            mapped = df["age_bin"].map(self.bin_means_[col])
+            mapped = mapped.astype(float)
+
+            # 2️⃣ nearest bin fallback
+            missing_mask = mapped.isna()
+
+            if missing_mask.any():
+                nearest_vals = df.loc[missing_mask, "age_bin"].apply(
+                    lambda b: (
+                        self.bin_means_.loc[self._nearest_bin(b), col]
+                        if self._nearest_bin(b) in self.bin_means_.index
+                        else np.nan
+                    )
+                )
+                mapped.loc[missing_mask] = nearest_vals
+
+
+
+            # 3️⃣ global mean fallback
+            mapped = mapped.fillna(self.global_means_[col])
+
+            df[col] = values.fillna(mapped)
+
+        df.drop(columns="age_bin", inplace=True)
+        return df
+
+    def fit_transform(self, df):
+        return self.fit(df).transform(df)

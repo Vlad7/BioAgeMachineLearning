@@ -3,7 +3,8 @@ import features as ft
 
 def determine_NHANES_HDTrain_features(type, is_hight_correlated_with_age_features=False):
 
-    method = "polynomial"
+
+    method = di.ImputingMethod.polynomial
 
     if type == di.DatasetType.Antropometry:
         pass
@@ -22,7 +23,7 @@ def determine_NHANES_HDTrain_features(type, is_hight_correlated_with_age_feature
 
 def determine_features_of_GERONTOLOGY_NEW_BIOCHEMISTRY(is_hight_correlated_with_age_features=False):
 
-    method = "linear"
+    method = di.ImputingMethod.linear
 
     
     if is_hight_correlated_with_age_features == False:
@@ -39,7 +40,7 @@ def determine_features_of_GERONTOLOGY_NEW_BIOCHEMISTRY(is_hight_correlated_with_
 
 
 def determine_features_of_GERONTOLOGY_NEW_BONES(is_hight_correlated_with_age_features=False):
-    method = "polynomial"
+    method = di.ImputingMethod.polynomial
 
     features = ft.gerontology_bones_all
 
@@ -55,7 +56,7 @@ def determine_features_of_GERONTOLOGY_NEW_BONES(is_hight_correlated_with_age_fea
 
 def determine_features_of_GERONTOLOGY_NEW_GEMOGRAMMA(is_hight_correlated_with_age_features=False):
 
-    method = "polynomial"
+    method = di.ImputingMethod.polynomial
 
     # Add all attributes from gematology
     if is_hight_correlated_with_age_features == False:
