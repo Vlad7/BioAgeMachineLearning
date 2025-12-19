@@ -25,17 +25,6 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
         self.pca_ = PCA(n_components=self.n_components)
         self.pca_.fit(X)
 
-        sufixes = []
-
-        if self.n_components == 2:
-            sufixes.append("2nd")
-        elif self.n_components == 3:
-            sufixes.append("3rd")
-        else:
-            # Warning! Maybe components more than 3.
-            raise Exception("Number of components must be 2 or 3!")
-
-
         return self
 
 
@@ -62,7 +51,7 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
 
 
     def transform(self, X, membership_matrix=None, centers=None, show_indexes=False, ages=None, gradient=True):
-        """ Plot clustered data in the space of principal components
+        """ Plot clustered data in the space of principal components. Correctly works for 3 components!
 
             input:
                 - X ( features_set) - data with features (biomarkers). Each
@@ -78,13 +67,29 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
             !!! Method completed! Maybe make same scale of different axis
         """
 
-        language = "ukrainian" #english
-        print("PCA explained variance ratio (1st, " + ', '.join(sufixes) + "): ", pca.explained_variance_ratio_)
-
         X_pca = self.pca_.transform(X)
+
+        sufixes = []
+
+        if self.n_components == 2:
+            sufixes.append("2nd")
+        elif self.n_components == 3:
+            sufixes.append("3rd")
+        else:
+            # Warning! Maybe components more than 3.
+            raise Exception("Number of components must be 2 or 3!")
+
+        print("PCA explained variance ratio (1st, " + ', '.join(sufixes) + "): ", self.pca_.explained_variance_ratio_)
+
+
+        language = "ukrainian" #english
+
+
 
         # рисуем ТОЛЬКО train
         if self._fold_counter % self.plot_every_n_folds == 0:
+
+
             # Create data with principal components
             principalDf = pd.DataFrame(data=X_pca,
                                        columns=['principal component 1', 'principal component 2', 'principal component 3'])
@@ -120,7 +125,7 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
 
                 # target = pd.data(data=np.array(['0']*len(self.train_ages.values)).transpose(), columns = ['Age category'])
 
-                labels = np.array([0] * len(features_set))
+                labels = np.array([0] * len(X))
 
             elif membership_matrix.ndim == 1:
 

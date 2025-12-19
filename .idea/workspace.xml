@@ -6,6 +6,7 @@
   <component name="ChangeListManager">
     <list default="true" id="2e56020f-939b-4fa1-8d2c-5aea2b22e9ea" name="Changes" comment="Before refactoring ClusterAnalysis.py">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/age_bin_imputer.py" beforeDir="false" afterPath="$PROJECT_DIR$/age_bin_imputer.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/cluster_biological_age_estimator.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_biological_age_estimator.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/pca_complex.py" beforeDir="false" afterPath="$PROJECT_DIR$/pca_complex.py" afterDir="false" />
     </list>
@@ -354,38 +355,33 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>365</line>
+          <line>368</line>
           <option name="timeStamp" value="30" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/pca_complex.py</url>
-          <line>374</line>
+          <line>379</line>
           <option name="timeStamp" value="41" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>146</line>
+          <line>149</line>
           <option name="timeStamp" value="57" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>120</line>
+          <line>123</line>
           <option name="timeStamp" value="58" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1008</line>
+          <line>1069</line>
           <option name="timeStamp" value="60" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/fill_empty.py</url>
           <line>240</line>
           <option name="timeStamp" value="75" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>897</line>
-          <option name="timeStamp" value="83" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/dataset_splitter.py</url>
@@ -403,8 +399,9 @@
           <option name="timeStamp" value="87" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/pca_complex.py</url>
-          <option name="timeStamp" value="88" />
+          <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
+          <line>900</line>
+          <option name="timeStamp" value="90" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

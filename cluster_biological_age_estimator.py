@@ -55,7 +55,10 @@ from sklearn.cluster import KMeans
 import drop_columns as dc
 import pca_complex as pc
 from sklearn.model_selection import cross_val_score
-
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score
+import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D
 
 class BaseClusterBiologicalAgeEstimator:
 
@@ -899,6 +902,8 @@ if __name__ == '__main__':
     #splitter = ds.DatasetSplitter(validation=valid)
     #folds = splitter.split(dataframe, RANDOM_STATE=42, bin_left_bound=15, bin_right_bound=95)
 
+    features = dataframe.columns.tolist()
+
     cv = ds.AgeStratifiedKFold(
         n_splits=5,
         bin_width=5,
@@ -919,6 +924,7 @@ if __name__ == '__main__':
         ("cluster", KMeans(n_clusters=3, random_state=42))
     ])
 
+    """
     scores = cross_val_score(
         pipeline,
         dataframe,
@@ -926,10 +932,10 @@ if __name__ == '__main__':
         scoring="silhouette",
         cv=cv
     )
-
+    """
     #cluster_biological_age_estimator = KMeansClusterBiologicalAgeEstimator(folds=copy.deepcopy(folds), validation=valid)
 
-    features = dataframe.columns.tolist()
+
     # NUMERIC_COLS = train_df.columns.tolist()
     """[
         "alp", "creat_umol", "glucose_mmol",
@@ -939,10 +945,65 @@ if __name__ == '__main__':
 
 
     #pipeline.fit(train_df)
-    labels = pipeline.predict(test_df)
+    #labels = pipeline.predict(test_df)
 
     results = []
 
+    scores = []
+
+    #pca_visualizer = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
+
+    for fold_idx, (train_idx, test_idx) in enumerate(
+            cv.split(dataframe, y=dataframe["age"])
+    ):
+        X_train = dataframe.iloc[train_idx]
+        X_test = dataframe.iloc[test_idx]
+
+        # 1️⃣ обучаем pipeline
+        pipeline.fit(X_train)
+
+        # 2️⃣ transform train (без cluster)
+        X_train_transformed = pipeline[:-1].transform(X_train)
+
+        #pca_visualizer.fit_transform(X_train_transformed)
+
+        # 3️⃣ labels train
+        train_labels = pipeline[-1].predict(X_train_transformed)
+
+        # 4️⃣ PCA (ТОЛЬКО для визуализации)
+        pca = PCA(n_components=3)
+        X_pca = pca.fit_transform(X_train_transformed)
+
+        # 5️⃣ 3D plot
+        fig = plt.figure(figsize=(7, 6))
+        ax = fig.add_subplot(111, projection="3d")
+
+        scatter = ax.scatter(
+            X_pca[:, 0],
+            X_pca[:, 1],
+            X_pca[:, 2],
+            c=train_labels,
+            cmap="tab10",
+            s=15,
+            alpha=0.8
+        )
+
+        ax.set_title(f"Fold {fold_idx + 1}: Train data (PCA, 3D)")
+        ax.set_xlabel("PC1")
+        ax.set_ylabel("PC2")
+        ax.set_zlabel("PC3")
+
+        plt.tight_layout()
+        plt.show()
+
+        # 6️⃣ silhouette на test
+        X_test_transformed = pipeline[:-1].transform(X_test)
+        test_labels = pipeline[-1].predict(X_test_transformed)
+
+        score = silhouette_score(X_test_transformed, test_labels)
+        scores.append(score)
+
+        print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
 
     for key, fold in folds.items():
         train_date = fold[f.Fold.train_data]

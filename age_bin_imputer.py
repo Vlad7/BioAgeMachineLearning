@@ -100,5 +100,5 @@ class AgeBinImputer(BaseEstimator, TransformerMixin):
         df.drop(columns="age_bin", inplace=True)
         return df
 
-    def fit_transform(self, df):
-        return self.fit(df).transform(df)
+    #def fit_transform(self, df):
+       # return self.fit(df).transform(df)
