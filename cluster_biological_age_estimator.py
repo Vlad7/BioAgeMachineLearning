@@ -52,6 +52,10 @@ import age_bin_imputer as abi
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
+import drop_columns as dc
+
+from sklearn.model_selection import cross_val_score
+
 
 class BaseClusterBiologicalAgeEstimator:
 
@@ -886,22 +890,22 @@ if __name__ == '__main__':
     plt.show()
     """
 
+
     # Fill empty
     dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=8, imputing_method=di.ImputingMethod.mean)
     #fe.create_filled(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=6, imputing_method=di.ImputingMethod.mean)
 
-    valid = ds.Validation.simple
-    splitter = ds.DatasetSplitter(validation=valid)
-    folds = splitter.split(dataframe, RANDOM_STATE=42)
+    valid = ds.Validation.cross_validation
+    #splitter = ds.DatasetSplitter(validation=valid)
+    #folds = splitter.split(dataframe, RANDOM_STATE=42, bin_left_bound=15, bin_right_bound=95)
 
-    cluster_biological_age_estimator = KMeansClusterBiologicalAgeEstimator(folds=copy.deepcopy(folds), validation=valid)
-
-    features = dataframe.drop("age", axis='columns').columns.tolist()
-    # NUMERIC_COLS = train_df.columns.tolist()
-    """[
-        "alp", "creat_umol", "glucose_mmol",
-        "hdl", "ldl", "trig", "totchol"
-    ]"""
+    cv = ds.AgeStratifiedKFold(
+        n_splits=5,
+        bin_width=5,
+        age_min=15,
+        age_max=95,
+        random_state=42
+    )
 
     pipeline = Pipeline(steps=[
         ("age_imputer", abi.AgeBinImputer(
@@ -909,9 +913,30 @@ if __name__ == '__main__':
             features=features,
             bin_width=5
         )),
+        ("drop_age", dc.DropColumns(columns=["age"])),
         ("scaler", StandardScaler()),
+        ("pca_viz", PCAVisualizer(n_components=2)),
         ("cluster", KMeans(n_clusters=3, random_state=42))
     ])
+
+    scores = cross_val_score(
+        pipeline,
+        dataframe,
+        y=dataframe["age"],  # df СОДЕРЖИТ age
+        scoring="silhouette",
+        cv=cv
+    )
+
+    #cluster_biological_age_estimator = KMeansClusterBiologicalAgeEstimator(folds=copy.deepcopy(folds), validation=valid)
+
+    features = dataframe.columns.tolist()
+    # NUMERIC_COLS = train_df.columns.tolist()
+    """[
+        "alp", "creat_umol", "glucose_mmol",
+        "hdl", "ldl", "trig", "totchol"
+    ]"""
+
+
 
     #pipeline.fit(train_df)
     labels = pipeline.predict(test_df)
@@ -946,18 +971,18 @@ if __name__ == '__main__':
 
         # 1. імпутація (FIT на train)
 
-        train_ages_df_imputed = imputer.fit_transform(train_ages_df)
-        val_ages_df_imputed = imputer.transform(val_ages_df)
+        #train_ages_df_imputed = imputer.fit_transform(train_ages_df)
+        #val_ages_df_imputed = imputer.transform(val_ages_df)
 
         #train_df_imputed = train_ages_df_imputed.drop("age", axis='columns')
         #val_df_imputed = val_ages_df_imputed.drop("age", axis="columns")
 
         # 2. масштабування
-        scaler = StandardScaler()
-        scaler.fit(train_ages_df_imputed[NUMERIC_COLS])
+        #scaler = StandardScaler()
+        #scaler.fit(train_ages_df_imputed[NUMERIC_COLS])
 
-        X_train_scaled = scaler.transform(train_ages_df_imputed[NUMERIC_COLS])
-        X_val_scaled = scaler.transform(val_ages_df_imputed[NUMERIC_COLS])
+        #X_train_scaled = scaler.transform(train_ages_df_imputed[NUMERIC_COLS])
+        #X_val_scaled = scaler.transform(val_ages_df_imputed[NUMERIC_COLS])
 
 
 

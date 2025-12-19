@@ -12,8 +12,9 @@ class Validation(e.Enum):
 
 class DatasetSplitter:
 
-    def __init__(self, validation):
-        self.validation = validation
+    def __init__(self):
+        #self.validation = validation
+        pass
 
     #######################################################################################
     ############ SPLIT ON TRAIN AND TEST DATASETS BY AGE BINS OR SIMPLE METHOD ############
@@ -83,7 +84,7 @@ class DatasetSplitter:
 
         return train_df, test_df
 
-    def split_on_train_and_test_datasets_based_on_age_bins(self, data, test_size=0.2, bin_width=10, random_state=42):
+    def split_on_train_and_test_datasets_based_on_age_bins(self, data, test_size=0.2, bin_width=10, random_state=42, bin_left_bound=15, bin_right_bound=95):
         """Делает идеальное стратифицированное разбиение по возрасту.
 
         - Создает бины возраста шириной bin_width
@@ -104,38 +105,65 @@ class DatasetSplitter:
         test_ages = pd.DataFrame()
 
         # 1. Создаем возрастные бины
-        min_age = data['age'].min()
-        max_age = data['age'].max()
+        # Не можна, щоб не було витоку даних
+        #min_age = data['age'].min()
+        #max_age = data['age'].max()
 
-        bins = np.arange(min_age, max_age + bin_width, bin_width)
+        bins = np.arange(bin_left_bound, bin_right_bound + bin_width, bin_width)
         df = data.copy()
 
         labels = [f"{bins[i]}-{bins[i + 1]}" for i in range(len(bins) - 1)]
 
-        df["AgeBin"] = pd.cut(data['age'], bins=bins, labels=labels, include_lowest=True)
+        df["AgeBin"] = pd.cut(data['age'], bins=bins, labels=labels, include_lowest=True, right=False)
         # Розбиваємо на вікові біни
         # bins = [10, 20, 30, 40, 50, 60, 70, 80, 90]
         # labels = ['10-20', '20-30', '30-40', '40-50', '50-60', '60-70', '70-80', '80-90']
         # data['AgeBin'] = pd.cut(data['age'], bins=bins, labels=labels, include_lowest=True)
         # data['AgeBin'] = pd.cut(data['age'], bins=bins, labels=labels)
         # 2. Объединяем слишком маленькие бины
-        bin_counts = df["AgeBin"].value_counts().sort_index()
-        # Move AgeBin column after age column
+
         df = self.move_age_bin_column_to_after_age_position(df)
 
-        for bin_interval, count in bin_counts.items():
-            if count <= 1:
-                # Найдём соседний бин (предыдущий или следующий)
-                idx = list(bin_counts.index).index(bin_interval)
+        """
+        bins = [
+            "15-20", "20-25", "25-30", "30-35", "35-40",
+            "40-45", "45-50", "50-55", "55-60",
+            "60-65", "65-70", "70-75", "75-80",
+            "80-85", "85-90", "90-95"
+        ]
 
-                if idx == 0:
-                    # объединяем со следующим
-                    target_bin = bin_counts.index[idx + 1]
-                else:
-                    # объединяем с предыдущим
-                    target_bin = bin_counts.index[idx - 1]
+        # 2️⃣ Задаем нужные количества
+        counts = {
+            "15-20": 0,
+            "20-25": 1,
+            "25-30": 7,
+            "30-35": 20,
+            "35-40": 0,
+            "40-45": 1,
+            "45-50": 8,
+            "50-55": 9,
+            "55-60": 0,
+            "60-65": 0,
+            "65-70": 1,
+            "70-75": 5,
+            "75-80": 10,
+            "80-85": 0,
+            "85-90": 0,
+            "90-95": 1,
+        }
 
-                df.loc[df["__AgeBin"] == bin_interval, "__AgeBin"] = target_bin
+        # 3️⃣ Создаем столбец AgeBin
+        age_bins = []
+        for bin_name, cnt in counts.items():
+            age_bins.extend([bin_name] * cnt)
+
+        df = pd.DataFrame({
+            "AgeBin": pd.Categorical(age_bins, categories=bins, ordered=True)})
+        """
+
+        df = self.merge_small_age_bins(df, min_count=2)
+
+
 
         # 3. Теперь делаем stratify-разбиение
         train_df, test_df = train_test_split(
@@ -157,6 +185,111 @@ class DatasetSplitter:
         ytest = test_df['age']
 
         return Xtrain, Xtest, ytrain, ytest
+
+    def merge_small_age_bins(self, df, min_count=2):
+
+        df = df.copy()
+
+        # обязательно работаем с категориальным типом
+        df["AgeBin"] = df["AgeBin"].astype("category")
+
+        while True:
+            counts = df["AgeBin"].value_counts().sort_index()  # Age range: count
+            small_bins = counts[counts < min_count]            # Small bins age ranges
+
+            if small_bins.empty:
+                break
+
+            for bin_ in small_bins.index:
+                counts = df["AgeBin"].value_counts().sort_index()
+                bins = counts.index.tolist()
+
+                idx = bins.index(bin_)
+
+                left = bins[idx - 1] if idx > 0 else None
+                right = bins[idx + 1] if idx < len(bins) - 1 else None
+
+                candidates = []
+
+                if left is not None and counts[left] > 0:
+                    candidates.append(left)
+                if right is not None and counts[right] > 0:
+                    candidates.append(right)
+
+                if not candidates:
+                    continue  # защитный случай
+
+                # 🔑 КЛЮЧЕВОЕ ПРАВИЛО: выбираем бин с МЕНЬШИМ count
+                target = max(
+                    candidates,
+                    key=lambda b: (counts[b], -bins.index(b))
+                )
+
+                df.loc[df["AgeBin"] == bin_, "AgeBin"] = target
+
+            # 🔥 КРИТИЧНО: удалить исчезнувшие категории
+            df["AgeBin"] = df["AgeBin"].cat.remove_unused_categories()
+
+        return df
+        """df = df.copy()
+
+
+
+
+
+            while True:
+                bin_counts = df["AgeBin"].value_counts().sort_index()
+    
+                bins = bin_counts.index.tolist()
+                small_bins = bin_counts[bin_counts < min_count]
+    
+                if small_bins.empty:
+                    break  # всё хорошо
+    
+                for bin_label in small_bins.index:
+    
+                    idx = bins.index(bin_label)
+    
+                    # выбираем лучший сосед
+                    if idx == 0:
+                        target = bins[idx + 1]
+                        # small_bins.remove(bin_label)
+                    elif idx == len(bins) - 1:
+                        target = bins[idx - 1]
+                    else:
+                        left = bins[idx - 1]
+                        right = bins[idx + 1]
+    
+                        target = (
+                            right
+                            if bin_counts[left] >= bin_counts[right]
+                            else left
+                        )
+    
+                    df.loc[df["AgeBin"] == bin_label, "AgeBin"] = target
+    
+    
+                    # 🔥 КРИТИЧНО: очищаем категории после каждого шага
+                    df["AgeBin"] = df["AgeBin"].cat.remove_unused_categories()
+        """"""
+        bin_counts = df["AgeBin"].value_counts().sort_index()
+        # Move AgeBin column after age column
+
+        for bin_interval, count in bin_counts.items():
+            if count <= 1:
+                # Найдём соседний бин (предыдущий или следующий)
+                idx = list(bin_counts.index).index(bin_interval)
+
+                if idx == 0:
+                    # объединяем со следующим
+                    target_bin = bin_counts.index[idx + 1]
+                else:
+                    # объединяем с предыдущим
+                    target_bin = bin_counts.index[idx - 1]
+
+                df.loc[df["AgeBin"] == bin_interval, "AgeBin"] = target_bin
+        return df
+        """
 
     def split_on_train_and_test_datasets_based_on_age_bins_loss_bins(self, data):
         """
@@ -270,7 +403,7 @@ class DatasetSplitter:
 
         return train_data, test_data, train_ages, test_ages
 
-    def split_on_train_and_test_datasets(self, data, RANDOM_STATE, age_bins=True):
+    def split_on_train_and_test_datasets(self, data, RANDOM_STATE, bin_width=5, bin_left_bound=15, bin_right_bound=95, age_bins=True):
         """  Split dataset on train and test datasets
              input:
                 data - dataset
@@ -284,7 +417,7 @@ class DatasetSplitter:
         test_ages = pd.DataFrame()
 
         if age_bins:
-            train_data, test_data, train_ages, test_ages = self.split_on_train_and_test_datasets_based_on_age_bins(data, random_state=RANDOM_STATE)
+            train_data, test_data, train_ages, test_ages = self.split_on_train_and_test_datasets_based_on_age_bins(data, test_size=0.2, random_state=RANDOM_STATE, bin_width=bin_width, bin_left_bound=bin_left_bound, bin_right_bound=bin_right_bound)
 
         else:
             train_data, test_data, train_ages, test_ages = self.split_on_train_and_test_datasets_without_bins(data)
@@ -316,30 +449,30 @@ class DatasetSplitter:
         ####################################################### VALIDATION ################################################
         ###################################################################################################################
 
-    def split(self, dataframe, RANDOM_STATE):
+    def split_by_validation(self, dataframe, RANDOM_STATE, bin_width = 5, bin_left_bound=15, bin_right_bound=95):
         """Select validation split type"""
 
         folds = {}
 
         if self.validation == Validation.simple:
-            set_dict = self.run_simple_split(dataframe, RANDOM_STATE=RANDOM_STATE)
+            set_dict = self.run_simple_split(dataframe, RANDOM_STATE=RANDOM_STATE, bin_width=bin_width, bin_left_bound=bin_left_bound, bin_right_bound=bin_right_bound)
             folds[0] = set_dict
             return folds
 
         elif self.validation == Validation.cross_validation:
             folds = self.run_cross_split(
-                dataframe, RANDOM_STATE)  # cross-validation не требует тренировки на одном сплите
+                dataframe, RANDOM_STATE, bin_width, bin_left_bound, bin_right_bound)  # cross-validation не требует тренировки на одном сплите
 
             return folds
 
-    def run_simple_split(self, dataframe, RANDOM_STATE):
+    def run_simple_split(self, dataframe, RANDOM_STATE, bin_width=5, bin_left_bound=15, bin_right_bound=95):
         """Run simple split"""
         # 1. train/test split
         (train_data,
          test_data,
          train_ages,
          test_ages) = self.split_on_train_and_test_datasets(
-            dataframe, RANDOM_STATE=RANDOM_STATE, age_bins=True
+            dataframe, RANDOM_STATE=RANDOM_STATE, bin_width=bin_width, bin_left_bound=bin_left_bound, bin_right_bound=bin_right_bound, age_bins=True
         )
 
         dict = {}
@@ -352,28 +485,53 @@ class DatasetSplitter:
         return dict
 
 
-    def run_cross_split(self, dataframe, RANDOM_STATE, folds=5):
+    """
+
+    def run_cross_split(self, dataframe, RANDOM_STATE, bin_width=5, bin_left_bound=15, bin_right_bound=95, folds=5):
         df = dataframe
         # X = df.drop(columns=["age"]).values # Убираем Age из датафрейма
         # ages = df["age"].values # Сохраняем колонку в отдельную переменную
         X = df.drop(columns=["age"])  # Убираем Age из датафрейма
         ages = df["age"]  # Сохраняем колонку в отдельную переменную
 
-        return self.cross_validate_cluster_model(X, ages, RANDOM_STATE, folds=folds)
-
-    def stratified_kfold_age(self, X, y, RANDOM_STATE, folds=5):
-        """!!!!!!!!!!!!!!!!!!!!!!!!
-            make years not quantiles???
-        """
+        return self.cross_validate_cluster_model(X, ages, RANDOM_STATE, bin_width=bin_width, bin_left_bound=bin_left_bound, bin_right_bound=bin_right_bound, folds=folds)
+    """
+    """
+    def stratified_kfold_age(self, X, y, RANDOM_STATE, bin_width = 5, bin_left_bound=15, bin_right_bound=95, folds=5):
+        """#!!!!!!!!!!!!!!!!!!!!!!!!
+            #make years not quantiles???
+    """
         # bins = np.linspace(y.min(), y.max(), 10)
         # y_bins = np.digitize(y, bins)
 
         # Генеруємо вікові бiни (квантілі)
-        y_bins = pd.qcut(y, q=10, duplicates='drop', labels=False)
+        #bin_width = 5
+
+        bins = np.arange(bin_left_bound, bin_right_bound + bin_width, bin_width)
+        #df = data.copy()
+
+        labels = [f"{bins[i]}-{bins[i + 1]}" for i in range(len(bins) - 1)]
+
+
+        y_bins = pd.cut(y, bins=bins, labels=labels, include_lowest=True, right=False).to_frame(name='AgeBin')
+        # Розбиваємо на вікові біни
+        # bins = [10, 20, 30, 40, 50, 60, 70, 80, 90]
+        # labels = ['10-20', '20-30', '30-40', '40-50', '50-60', '60-70', '70-80', '80-90']
+        # data['AgeBin'] = pd.cut(data['age'], bins=bins, labels=labels, include_lowest=True)
+        # data['AgeBin'] = pd.cut(data['age'], bins=bins, labels=labels)
+        # 2. Объединяем слишком маленькие бины
+
+        #df = self.move_age_bin_column_to_after_age_position(df)
+
+        y_bins_merged = self.merge_small_age_bins(y_bins, min_count=2)
+        #age_bins = np.arange(bin_left_bound, bin_right_bound, bin_width)  # от 18 до 92 включительно
+        #y_bins = pd.qcut(y, q=10, duplicates='drop', labels=False)
+        # digitize вернёт номер бина для каждого возраста
+        y_bins_dig = np.digitize(y, bins)
 
         skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=RANDOM_STATE)
 
-        for train_indexes, test_indexes in skf.split(X, y_bins):
+        for train_indexes, test_indexes in skf.split(X, y_bins_merged):
             X_train = X.iloc[train_indexes].reset_index(drop=True)
             X_test = X.iloc[test_indexes].reset_index(drop=True)
 
@@ -381,13 +539,14 @@ class DatasetSplitter:
             y_test = y.iloc[test_indexes].reset_index(drop=True)
 
             yield X_train, X_test, y_train, y_test
-
-    def cross_validate_cluster_model(self, X, ages, RANDOM_STATE, folds=5):
+    
+    """
+    def cross_validate_cluster_model(self, X, ages, RANDOM_STATE, bin_width=5, bin_left_bound=15, bin_right_bound=95, folds=5):
         kf = KFold(n_splits=folds, shuffle=True, random_state=42)
 
         folds_dict = {}
 
-        for fold_idx, (X_train, X_test, y_train, y_test) in enumerate(self.stratified_kfold_age(X, ages, RANDOM_STATE, folds=5)):
+        for fold_idx, (X_train, X_test, y_train, y_test) in enumerate(self.stratified_kfold_age(X, ages,  RANDOM_STATE, bin_width=bin_width, bin_left_bound=bin_left_bound, bin_right_bound=bin_right_bound, folds=5)):
             sets_dictionary = {}
 
             sets_dictionary[f.Fold.train_data] = X_train
@@ -401,3 +560,74 @@ class DatasetSplitter:
         ###################################################################
         ###################################################################
         ###################################################################
+
+class AgeStratifiedKFold(DatasetSplitter):
+    def __init__(
+        self,
+        n_splits=5,
+        bin_width=5,
+        age_min=15,
+        age_max=95,
+        shuffle=True,
+        random_state=None
+    ):
+        self.n_splits = n_splits
+        self.bin_width = bin_width
+        self.age_min = age_min
+        self.age_max = age_max
+        self.shuffle = shuffle
+        self.random_state = random_state
+
+    def split(self, X, y, groups=None):
+        """
+        X: features (DataFrame or ndarray)
+        y: age (Series or array)
+        """
+
+        # 1️⃣ создаём фиксированные возрастные бины
+        bins = np.arange(
+            self.age_min,
+            self.age_max + self.bin_width,
+            self.bin_width
+        )
+
+        labels = [f"{bins[i]}-{bins[i + 1]}" for i in range(len(bins) - 1)]
+
+        y_bins = pd.cut(y, bins=bins, labels=labels, include_lowest=True, right=False).to_frame(name='AgeBin')
+
+        y_bins_merged = self.merge_small_age_bins(y_bins, min_count=2)
+
+        # 2️⃣ дискретизация возраста
+        #age_bins = np.digitize(y, bins, right=False)
+
+        # 3️⃣ sklearn splitter
+        skf = StratifiedKFold(
+            n_splits=self.n_splits,
+            shuffle=self.shuffle,
+            random_state=self.random_state
+        )
+
+        """
+                skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=RANDOM_STATE)
+
+
+                for train_indexes, test_indexes in skf.split(X, y_bins_merged):
+                    X_train = X.iloc[train_indexes].reset_index(drop=True)
+                    X_test = X.iloc[test_indexes].reset_index(drop=True)
+
+                    y_train = y.iloc[train_indexes].reset_index(drop=True)
+                    y_test = y.iloc[test_indexes].reset_index(drop=True)
+
+                    yield X_train, X_test, y_train, y_test
+
+                """
+
+        # 4️⃣ возвращаем ИНДЕКСЫ
+        for train_indexes, test_indexes in skf.split(X, y_bins_merged):
+            yield train_indexes, test_indexes
+
+
+
+
+    def get_n_splits(self, X=None, y=None, groups=None):
+        return self.n_splits
