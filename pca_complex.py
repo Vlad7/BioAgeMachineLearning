@@ -3,12 +3,347 @@ import numpy as np
 from sklearn.decomposition import PCA
 import pandas as pd
 from matplotlib.lines import Line2D
+from sklearn.base import BaseEstimator, TransformerMixin
+
+
+class PCAVisualizer(BaseEstimator, TransformerMixin):
+    def __init__(self, n_components=3, plot_every_n_folds=1):
+        self.n_components = n_components
+        self.plot_every_n_folds = plot_every_n_folds
+        self._fold_counter = 0
+
+    def fit(self, X, y=None):
+        """ PCA
+
+                input:
+                    - X - (features_set) data with features (biomarkers)
+                    - n_components - number of principal components
+                output:
+                    principal components
+            """
+        # Principal component analisys for 3 components
+        self.pca_ = PCA(n_components=self.n_components)
+        self.pca_.fit(X)
+
+        sufixes = []
+
+        if self.n_components == 2:
+            sufixes.append("2nd")
+        elif self.n_components == 3:
+            sufixes.append("3rd")
+        else:
+            # Warning! Maybe components more than 3.
+            raise Exception("Number of components must be 2 or 3!")
+
+
+        return self
+
+
+    """
+    def transform(self, X):
+        X_pca = self.pca_.transform(X)
+
+        # рисуем ТОЛЬКО train
+        if self._fold_counter % self.plot_every_n_folds == 0:
+            plt.figure(figsize=(6, 5))
+            plt.scatter(X_pca[:, 0], X_pca[:, 1], s=10, alpha=0.7)
+            plt.xlabel("PC1")
+            plt.ylabel("PC2")
+            plt.title("Train data in PCA space")
+            plt.grid(True)
+            plt.tight_layout()
+            plt.show()
+
+        self._fold_counter += 1
+
+        return X  # 🔑 НИЧЕГО НЕ МЕНЯЕМ
+    """
+
+
+
+    def transform(self, X, membership_matrix=None, centers=None, show_indexes=False, ages=None, gradient=True):
+        """ Plot clustered data in the space of principal components
+
+            input:
+                - X ( features_set) - data with features (biomarkers). Each
+                  biomarker - n dimensional point.
+                - membership_matrix - matrix with membership of person to cluster (person as a column, cluster as a raw)
+                - centers - centers of clusters
+                - show_indexes - show texts of indexes near data points on plot
+                - ages - dataframe with ages
+
+            output:
+                None
+
+            !!! Method completed! Maybe make same scale of different axis
+        """
+
+        language = "ukrainian" #english
+        print("PCA explained variance ratio (1st, " + ', '.join(sufixes) + "): ", pca.explained_variance_ratio_)
+
+        X_pca = self.pca_.transform(X)
+
+        # рисуем ТОЛЬКО train
+        if self._fold_counter % self.plot_every_n_folds == 0:
+            # Create data with principal components
+            principalDf = pd.DataFrame(data=X_pca,
+                                       columns=['principal component 1', 'principal component 2', 'principal component 3'])
+
+
+
+            # Установить параметр для вывода всех строк
+            pd.set_option('display.max_rows', None)
+            pd.set_option('display.max_columns', None)
+
+            # Отображение данных на графике
+            fig = plt.figure(figsize=(8, 8))
+            ax = fig.add_subplot(projection='3d')
+
+            if language == "english":
+                ax.set_xlabel('Principal Component 1', fontsize=15)
+                ax.set_ylabel('Principal Component 2', fontsize=15)
+                ax.set_zlabel('Principal Component 3', fontsize=15)
+                ax.set_title('3 component PCA', fontsize=20)
+            elif language == "ukrainian":
+                ax.set_xlabel('Головна компонента 1', fontsize=15)
+                ax.set_ylabel('Головна компонента 2', fontsize=15)
+                ax.set_zlabel('Головна компонента 3', fontsize=15)
+                ax.set_title('3-компонентний МГК', fontsize=20)
+
+            labels = None
+
+            #- labels = labels from classified class
+            if membership_matrix is None:
+
+                    #Classification with only one class
+
+
+                # target = pd.data(data=np.array(['0']*len(self.train_ages.values)).transpose(), columns = ['Age category'])
+
+                labels = np.array([0] * len(features_set))
+
+            elif membership_matrix.ndim == 1:
+
+                labels = membership_matrix
+
+            elif membership_matrix.ndim == 2:
+
+
+                labels = np.argmax(membership_matrix, axis=0)
+
+
+            labels = np.array(labels) + 1       #  Transform labels list to np.array and numeration from 1
+                                                # К каждому элементу массива прибавляется 1.
+                                                # То есть, если у тебя были метки:
+                                                # [0, 0, 1, 2]
+                                                # после этой строки они станут:
+                                                # [1, 1, 2, 3]
+
+
+
+
+
+            """
+            #finalDf.index = np.arange(1, len(finalDf) + 1)
+            """
+
+            """
+            #targets = ['Iris-setosa', 'Iris-versicolor', 'Iris-virginica']
+            #colors = ['r', 'g', 'b']
+            """
+
+            # Alphabeta of classes
+
+            # targets = np.unique(labels)
+            targets = set(labels)
+
+
+
+            """
+            #targets = [0, 1, 2, 3, 4]
+            #colors = ['b', 'y','r','g','c']
+            """
+
+            # Взять из палитры len(targets) цветов.
+            base_colors = np.array(plt.get_cmap('tab10', len(targets)).colors)  # Используем палитру 'tab10'
+                                                                       # Берёт цветовую карту 'tab10' — это стандартная палитра из 10 ярких цветов.
+                                                                       #
+                                                                       # Второй аргумент (len(targets)) говорит Matplotlib:
+                                                                       # «Мне нужно ровно столько цветов, сколько у меня кластеров/классов».
+                                                                       #
+                                                                       # То есть если у тебя, например, 3 кластера, будет создана палитра из 3 разных цветов.
+                                                                       #
+                                                                       # 2) .colors
+                                                                       #
+                                                                       # Извлекает массив RGB-цветов из палитры — список вида:
+                                                                       #
+                                                                       # [(0.1, 0.5, 0.9), (0.9, 0.3, 0.2), (0.2, 0.7, 0.3), ...]
+
+            """
+            #for class_ in targets:
+            #    colors.append(wc.rgb_to_hex((int(255 * class_ / len (targets)), int(255 * class_ / len (targets)), int(255 * class_ / len (targets)))))
+            """
+            print(targets)
+
+
+
+            if membership_matrix is not None:
+                if membership_matrix.ndim == 2 and gradient:
+
+                    membership = membership_matrix / membership_matrix.sum(axis=0)
+                    membership = membership.T  # теперь форма (n_people, n_clusters)
+
+                    person_colors = membership @ base_colors
+
+                    ax.scatter(
+                        principalDf['principal component 1'],
+                        principalDf['principal component 2'],
+                        principalDf['principal component 3'],
+                        c=person_colors,
+                        s=50
+                    )
+                elif (membership_matrix.ndim == 2 or membership_matrix.ndim == 1) and (not gradient):
+                    # Create target data with one column with labels and named 'Age category'
+                    target = pd.DataFrame(data=labels, columns=['Age category'])
+
+                    # Create data from concatenation of two along x axis
+                    finalDf = pd.concat([principalDf, target], axis=1)
+
+                    for target, color in zip(targets, base_colors):
+                        # Select all indexes of humans with targeting classes
+
+                        indicesToKeep = finalDf['Age category'] == target
+
+                        ax.scatter(finalDf.loc[indicesToKeep, 'principal component 1']
+                                   , finalDf.loc[indicesToKeep, 'principal component 2']
+                                   , finalDf.loc[indicesToKeep, 'principal component 3']
+                                   , c=color
+                                   , s=50)
+            else:
+
+                # Create target data with one column with labels and named 'Age category'
+                target = pd.DataFrame(data=labels, columns=['Age category'])
+
+                # Create data from concatenation of two along x axis
+                finalDf = pd.concat([principalDf, target], axis=1)
+
+                for target, color in zip(targets, base_colors):
+
+                    # Select all indexes of humans with targeting classes
+
+                    indicesToKeep = finalDf['Age category'] == target
+
+                    ax.scatter(finalDf.loc[indicesToKeep, 'principal component 1']
+                               , finalDf.loc[indicesToKeep, 'principal component 2']
+                               , finalDf.loc[indicesToKeep, 'principal component 3']
+                               , c=color
+                               , s=50)
+
+            if (show_indexes):
+                # Добавляем метки с номерами объектов рядом с точками
+                for i in finalDf.index:                     # — это набор индексов выбранных объектов, которым ты хочешь подписать точки.
+                    ax.text(finalDf.loc[i, 'principal component 1'] + 0.02, #0.02 чтобы текст не накладывался на точку
+                            finalDf.loc[i, 'principal component 2'] + 0.02,
+                            finalDf.loc[i, 'principal component 3'] + 0.02,
+                            str(i),  # Здесь str(i) будет выводить номер объекта (индекс)
+                            fontsize=9, color='black')
+
+                    """2. Улучшить читаемость мелкого текста
+        
+                        Добавить контур (stroke) через path_effects:
+                        
+                        import matplotlib.patheffects as PathEffects
+                        
+                        txt = ax.text(
+                            x, y, z, str(i),
+                            fontsize=8, color='white'
+                        )
+                        txt.set_path_effects([PathEffects.withStroke(linewidth=2, foreground='black')])
+                        
+                        
+                        Подписи будут выглядеть гораздо лучше.
+                    """
+
+            if ages is not None:
+                # Добавляем метки с возрастами объектов рядом с точками
+                for i in finalDf.index:
+                     ax.text(finalDf.loc[i, 'principal component 1']+ 0.05,
+                            finalDf.loc[i, 'principal component 2']+ 0.05,
+                            finalDf.loc[i, 'principal component 3']+ 0.05,
+                    str(ages[i]),  # Здесь str(i) будет выводить номер объекта (индекс)
+                    fontsize=9, color='black')
+
+
+                """
+                # Mark the center of each fuzzy cluster
+                if centers is not None:
+        
+                    for pt in centers:
+                        pca_pt = self.pca(pt, 3)
+                        ax.plot(pca_pt[0, 0], pca_pt[0, 1], pca_pt[0, 2], 'rs')
+        
+                """
+
+            """
+            for i, point in enumerate(features_set):
+                # Определение цвета на основе принадлежности кластерам
+                color = np.dot(u[i],
+                               [[1, 0, 0], [0, 1, 0], [0, 0, 1]])  # RGB на основе степеней принадлежности
+                ax.plot(point[0], point[1], marker='o', markersize=5, color=color)
+        
+            # Отображение центров кластеров
+            ax.scatter(centers[:, 0], centers[:, 1], marker='x', s=100, c='black', label='Кластерные центры')
+            plt.legend()
+            """
+
+            #ominant_clusters = membership_matrix.argmax(axis=0)
+
+            legend_elements = None
+            if len(targets) > 1:
+                # Легенда по базовым кластерам
+                legend_elements = [
+                    Line2D([0], [0], marker='o', color='w', label=f'Кластер {i + 1}',
+                           markerfacecolor=base_colors[i], markersize=8)
+                    for i in range(len(targets))
+                ]
+
+            if legend_elements:
+                ax.legend(handles=legend_elements)
+
+            """
+                  for j in range(classes_number):
+        
+                      # : (двоеточие) — означает, что мы берем все строки (или весь диапазон данных по первой оси).
+                      plt.plot(data[:, 0][clusters == j], data[:, 1][clusters == j], 'o', label=f'cluster{j}')
+        
+                  plt.legend()
+        
+                  """
+
+            # plt.scatter(self.data['MCH'], self.data['MCHC'], c=kmeans.labels_)
+            # plt.show()
+
+            # plt.scatter(self.data['MCH'], self.df_male['MCHC'], c=kmeans.labels_)
+            # plt.show()
+
+            ax.grid()
+
+            ax.set_xlim([principalDf['principal component 1'].min(), principalDf['principal component 1'].max()])
+            ax.set_ylim([principalDf['principal component 2'].min(), principalDf['principal component 2'].max()])
+            ax.set_zlim([principalDf['principal component 3'].min(), principalDf['principal component 3'].max()])
+
+            plt.show()
+
+        self._fold_counter += 1
+
+        return X  # 🔑 НИЧЕГО НЕ МЕНЯЕМ
+
 
 def pca(features_set, n_components_=2):
     """ PCA
 
         input:
-            - features_set - data with features (biomarkers)
+            - X - (features_set) data with features (biomarkers)
             - n_components - number of principal components
         output:
             principal components
@@ -32,273 +367,7 @@ def pca(features_set, n_components_=2):
 
     return principalComponents
 
-def plot_pca(features_set, membership_matrix=None, centers=None, show_indexes=False, ages=None, gradient=True):
-    """ Plot clustered data in the space of principal components
 
-        input:
-            - features_set - data with features (biomarkers). Each
-              biomarker - n dimensional point.
-            - membership_matrix - matrix with membership of person to cluster (person as a column, cluster as a raw)
-            - centers - centers of clusters
-            - show_indexes - show texts of indexes near data points on plot
-            - ages - dataframe with ages
-
-        output:
-            None
-
-        !!! Method completed! Maybe make same scale of different axis
-    """
-
-    language = "ukrainian" #english
-
-    # Create data with principal components
-    principalDf = pd.DataFrame(data=pca(features_set, 3),
-                               columns=['principal component 1', 'principal component 2', 'principal component 3'])
-
-
-
-    # Установить параметр для вывода всех строк
-    pd.set_option('display.max_rows', None)
-    pd.set_option('display.max_columns', None)
-
-    # Отображение данных на графике
-    fig = plt.figure(figsize=(8, 8))
-    ax = fig.add_subplot(projection='3d')
-
-    if language == "english":
-        ax.set_xlabel('Principal Component 1', fontsize=15)
-        ax.set_ylabel('Principal Component 2', fontsize=15)
-        ax.set_zlabel('Principal Component 3', fontsize=15)
-        ax.set_title('3 component PCA', fontsize=20)
-    elif language == "ukrainian":
-        ax.set_xlabel('Головна компонента 1', fontsize=15)
-        ax.set_ylabel('Головна компонента 2', fontsize=15)
-        ax.set_zlabel('Головна компонента 3', fontsize=15)
-        ax.set_title('3-компонентний МГК', fontsize=20)
-
-    labels = None
-
-    #- labels = labels from classified class
-    if membership_matrix is None:
-
-            #Classification with only one class
-
-
-        # target = pd.data(data=np.array(['0']*len(self.train_ages.values)).transpose(), columns = ['Age category'])
-
-        labels = np.array([0] * len(features_set))
-
-    elif membership_matrix.ndim == 1:
-
-        labels = membership_matrix
-
-    elif membership_matrix.ndim == 2:
-
-
-        labels = np.argmax(membership_matrix, axis=0)
-
-
-    labels = np.array(labels) + 1       #  Transform labels list to np.array and numeration from 1
-                                        # К каждому элементу массива прибавляется 1.
-                                        # То есть, если у тебя были метки:
-                                        # [0, 0, 1, 2]
-                                        # после этой строки они станут:
-                                        # [1, 1, 2, 3]
-
-
-
-
-
-    """
-    #finalDf.index = np.arange(1, len(finalDf) + 1)
-    """
-
-    """
-    #targets = ['Iris-setosa', 'Iris-versicolor', 'Iris-virginica']
-    #colors = ['r', 'g', 'b']
-    """
-
-    # Alphabeta of classes
-
-    # targets = np.unique(labels)
-    targets = set(labels)
-
-
-
-    """
-    #targets = [0, 1, 2, 3, 4]
-    #colors = ['b', 'y','r','g','c']
-    """
-
-    # Взять из палитры len(targets) цветов.
-    base_colors = np.array(plt.get_cmap('tab10', len(targets)).colors)  # Используем палитру 'tab10'
-                                                               # Берёт цветовую карту 'tab10' — это стандартная палитра из 10 ярких цветов.
-                                                               #
-                                                               # Второй аргумент (len(targets)) говорит Matplotlib:
-                                                               # «Мне нужно ровно столько цветов, сколько у меня кластеров/классов».
-                                                               #
-                                                               # То есть если у тебя, например, 3 кластера, будет создана палитра из 3 разных цветов.
-                                                               #
-                                                               # 2) .colors
-                                                               #
-                                                               # Извлекает массив RGB-цветов из палитры — список вида:
-                                                               #
-                                                               # [(0.1, 0.5, 0.9), (0.9, 0.3, 0.2), (0.2, 0.7, 0.3), ...]
-
-    """
-    #for class_ in targets:
-    #    colors.append(wc.rgb_to_hex((int(255 * class_ / len (targets)), int(255 * class_ / len (targets)), int(255 * class_ / len (targets)))))
-    """
-    print(targets)
-
-
-
-    if membership_matrix is not None:
-        if membership_matrix.ndim == 2 and gradient:
-
-            membership = membership_matrix / membership_matrix.sum(axis=0)
-            membership = membership.T  # теперь форма (n_people, n_clusters)
-
-            person_colors = membership @ base_colors
-
-            ax.scatter(
-                principalDf['principal component 1'],
-                principalDf['principal component 2'],
-                principalDf['principal component 3'],
-                c=person_colors,
-                s=50
-            )
-        elif (membership_matrix.ndim == 2 or membership_matrix.ndim == 1) and (not gradient):
-            # Create target data with one column with labels and named 'Age category'
-            target = pd.DataFrame(data=labels, columns=['Age category'])
-
-            # Create data from concatenation of two along x axis
-            finalDf = pd.concat([principalDf, target], axis=1)
-
-            for target, color in zip(targets, base_colors):
-                # Select all indexes of humans with targeting classes
-
-                indicesToKeep = finalDf['Age category'] == target
-
-                ax.scatter(finalDf.loc[indicesToKeep, 'principal component 1']
-                           , finalDf.loc[indicesToKeep, 'principal component 2']
-                           , finalDf.loc[indicesToKeep, 'principal component 3']
-                           , c=color
-                           , s=50)
-    else:
-
-        # Create target data with one column with labels and named 'Age category'
-        target = pd.DataFrame(data=labels, columns=['Age category'])
-
-        # Create data from concatenation of two along x axis
-        finalDf = pd.concat([principalDf, target], axis=1)
-
-        for target, color in zip(targets, base_colors):
-
-            # Select all indexes of humans with targeting classes
-
-            indicesToKeep = finalDf['Age category'] == target
-
-            ax.scatter(finalDf.loc[indicesToKeep, 'principal component 1']
-                       , finalDf.loc[indicesToKeep, 'principal component 2']
-                       , finalDf.loc[indicesToKeep, 'principal component 3']
-                       , c=color
-                       , s=50)
-
-    if (show_indexes):
-        # Добавляем метки с номерами объектов рядом с точками
-        for i in finalDf.index:                     # — это набор индексов выбранных объектов, которым ты хочешь подписать точки.
-            ax.text(finalDf.loc[i, 'principal component 1'] + 0.02, #0.02 чтобы текст не накладывался на точку
-                    finalDf.loc[i, 'principal component 2'] + 0.02,
-                    finalDf.loc[i, 'principal component 3'] + 0.02,
-                    str(i),  # Здесь str(i) будет выводить номер объекта (индекс)
-                    fontsize=9, color='black')
-
-            """2. Улучшить читаемость мелкого текста
-
-                Добавить контур (stroke) через path_effects:
-                
-                import matplotlib.patheffects as PathEffects
-                
-                txt = ax.text(
-                    x, y, z, str(i),
-                    fontsize=8, color='white'
-                )
-                txt.set_path_effects([PathEffects.withStroke(linewidth=2, foreground='black')])
-                
-                
-                Подписи будут выглядеть гораздо лучше.
-            """
-
-    if ages is not None:
-        # Добавляем метки с возрастами объектов рядом с точками
-        for i in finalDf.index:
-             ax.text(finalDf.loc[i, 'principal component 1']+ 0.05,
-                    finalDf.loc[i, 'principal component 2']+ 0.05,
-                    finalDf.loc[i, 'principal component 3']+ 0.05,
-            str(ages[i]),  # Здесь str(i) будет выводить номер объекта (индекс)
-            fontsize=9, color='black')
-
-
-        """
-        # Mark the center of each fuzzy cluster
-        if centers is not None:
-
-            for pt in centers:
-                pca_pt = self.pca(pt, 3)
-                ax.plot(pca_pt[0, 0], pca_pt[0, 1], pca_pt[0, 2], 'rs')
-
-        """
-
-    """
-    for i, point in enumerate(features_set):
-        # Определение цвета на основе принадлежности кластерам
-        color = np.dot(u[i],
-                       [[1, 0, 0], [0, 1, 0], [0, 0, 1]])  # RGB на основе степеней принадлежности
-        ax.plot(point[0], point[1], marker='o', markersize=5, color=color)
-
-    # Отображение центров кластеров
-    ax.scatter(centers[:, 0], centers[:, 1], marker='x', s=100, c='black', label='Кластерные центры')
-    plt.legend()
-    """
-
-    #ominant_clusters = membership_matrix.argmax(axis=0)
-
-    legend_elements = None
-    if len(targets) > 1:
-        # Легенда по базовым кластерам
-        legend_elements = [
-            Line2D([0], [0], marker='o', color='w', label=f'Кластер {i + 1}',
-                   markerfacecolor=base_colors[i], markersize=8)
-            for i in range(len(targets))
-        ]
-
-    if legend_elements:
-        ax.legend(handles=legend_elements)
-
-    """
-          for j in range(classes_number):
-
-              # : (двоеточие) — означает, что мы берем все строки (или весь диапазон данных по первой оси).
-              plt.plot(data[:, 0][clusters == j], data[:, 1][clusters == j], 'o', label=f'cluster{j}')
-
-          plt.legend()
-
-          """
-
-    # plt.scatter(self.data['MCH'], self.data['MCHC'], c=kmeans.labels_)
-    # plt.show()
-
-    # plt.scatter(self.data['MCH'], self.df_male['MCHC'], c=kmeans.labels_)
-    # plt.show()
-
-    ax.grid()
-
-    ax.set_xlim([principalDf['principal component 1'].min(), principalDf['principal component 1'].max()])
-    ax.set_ylim([principalDf['principal component 2'].min(), principalDf['principal component 2'].max()])
-    ax.set_zlim([principalDf['principal component 3'].min(), principalDf['principal component 3'].max()])
-
-    plt.show()
 
 def plot_pca_cumulative(dataframe):
     # Principal component analisys for 3 components

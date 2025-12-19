@@ -53,7 +53,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
 import drop_columns as dc
-
+import pca_complex as pc
 from sklearn.model_selection import cross_val_score
 
 
@@ -915,7 +915,7 @@ if __name__ == '__main__':
         )),
         ("drop_age", dc.DropColumns(columns=["age"])),
         ("scaler", StandardScaler()),
-        ("pca_viz", PCAVisualizer(n_components=2)),
+        ("pca_viz", pc.PCAVisualizer(n_components=3)),
         ("cluster", KMeans(n_clusters=3, random_state=42))
     ])
 
