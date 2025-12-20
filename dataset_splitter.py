@@ -16,6 +16,112 @@ class DatasetSplitter:
         #self.validation = validation
         pass
 
+    def merge_small_age_bins(self, df, min_count=2):
+        """Min_count - minimum persons in Age bin. If less than merge"""
+        df = df.copy()
+
+        # обязательно работаем с категориальным типом
+        df["AgeBin"] = df["AgeBin"].astype("category")
+
+        while True:
+            counts = df["AgeBin"].value_counts().sort_index()  # Age range: count
+            small_bins = counts[counts < min_count]  # Small bins age ranges
+
+            if small_bins.empty:
+                break
+
+            for bin_ in small_bins.index:
+                counts = df["AgeBin"].value_counts().sort_index()
+                bins = counts.index.tolist()
+
+                idx = bins.index(bin_)
+
+                left = bins[idx - 1] if idx > 0 else None
+                right = bins[idx + 1] if idx < len(bins) - 1 else None
+
+                candidates = []
+
+                if left is not None and counts[left] > 0:
+                    candidates.append(left)
+                if right is not None and counts[right] > 0:
+                    candidates.append(right)
+
+                if not candidates:
+                    continue  # защитный случай
+
+                # 🔑 КЛЮЧЕВОЕ ПРАВИЛО: выбираем бин с МЕНЬШИМ count
+                target = max(
+                    candidates,
+                    key=lambda b: (counts[b], -bins.index(b))
+                )
+
+                df.loc[df["AgeBin"] == bin_, "AgeBin"] = target
+
+            # 🔥 КРИТИЧНО: удалить исчезнувшие категории
+            df["AgeBin"] = df["AgeBin"].cat.remove_unused_categories()
+
+
+        """
+            while True:
+                bin_counts = df["AgeBin"].value_counts().sort_index()
+
+                bins = bin_counts.index.tolist()
+                small_bins = bin_counts[bin_counts < min_count]
+
+                if small_bins.empty:
+                    break  # всё хорошо
+
+                for bin_label in small_bins.index:
+
+                    idx = bins.index(bin_label)
+
+                    # выбираем лучший сосед
+                    if idx == 0:
+                        target = bins[idx + 1]
+                        # small_bins.remove(bin_label)
+                    elif idx == len(bins) - 1:
+                        target = bins[idx - 1]
+                    else:
+                        left = bins[idx - 1]
+                        right = bins[idx + 1]
+
+                        target = (
+                            right
+                            if bin_counts[left] >= bin_counts[right]
+                            else left
+                        )
+
+                    df.loc[df["AgeBin"] == bin_label, "AgeBin"] = target
+
+
+                    # 🔥 КРИТИЧНО: очищаем категории после каждого шага
+                    df["AgeBin"] = df["AgeBin"].cat.remove_unused_categories()
+        """"""
+        bin_counts = df["AgeBin"].value_counts().sort_index()
+        # Move AgeBin column after age column
+
+        for bin_interval, count in bin_counts.items():
+            if count <= 1:
+                # Найдём соседний бин (предыдущий или следующий)
+                idx = list(bin_counts.index).index(bin_interval)
+
+                if idx == 0:
+                    # объединяем со следующим
+                    target_bin = bin_counts.index[idx + 1]
+                else:
+                    # объединяем с предыдущим
+                    target_bin = bin_counts.index[idx - 1]
+
+                df.loc[df["AgeBin"] == bin_interval, "AgeBin"] = target_bin
+        return df
+        """
+        return df
+
+class StratifiedSplitter(DatasetSplitter):
+
+    def __init__(self):
+        pass
+
     #######################################################################################
     ############ SPLIT ON TRAIN AND TEST DATASETS BY AGE BINS OR SIMPLE METHOD ############
     #######################################################################################
@@ -186,110 +292,7 @@ class DatasetSplitter:
 
         return Xtrain, Xtest, ytrain, ytest
 
-    def merge_small_age_bins(self, df, min_count=2):
 
-        df = df.copy()
-
-        # обязательно работаем с категориальным типом
-        df["AgeBin"] = df["AgeBin"].astype("category")
-
-        while True:
-            counts = df["AgeBin"].value_counts().sort_index()  # Age range: count
-            small_bins = counts[counts < min_count]            # Small bins age ranges
-
-            if small_bins.empty:
-                break
-
-            for bin_ in small_bins.index:
-                counts = df["AgeBin"].value_counts().sort_index()
-                bins = counts.index.tolist()
-
-                idx = bins.index(bin_)
-
-                left = bins[idx - 1] if idx > 0 else None
-                right = bins[idx + 1] if idx < len(bins) - 1 else None
-
-                candidates = []
-
-                if left is not None and counts[left] > 0:
-                    candidates.append(left)
-                if right is not None and counts[right] > 0:
-                    candidates.append(right)
-
-                if not candidates:
-                    continue  # защитный случай
-
-                # 🔑 КЛЮЧЕВОЕ ПРАВИЛО: выбираем бин с МЕНЬШИМ count
-                target = max(
-                    candidates,
-                    key=lambda b: (counts[b], -bins.index(b))
-                )
-
-                df.loc[df["AgeBin"] == bin_, "AgeBin"] = target
-
-            # 🔥 КРИТИЧНО: удалить исчезнувшие категории
-            df["AgeBin"] = df["AgeBin"].cat.remove_unused_categories()
-
-        return df
-        """df = df.copy()
-
-
-
-
-
-            while True:
-                bin_counts = df["AgeBin"].value_counts().sort_index()
-    
-                bins = bin_counts.index.tolist()
-                small_bins = bin_counts[bin_counts < min_count]
-    
-                if small_bins.empty:
-                    break  # всё хорошо
-    
-                for bin_label in small_bins.index:
-    
-                    idx = bins.index(bin_label)
-    
-                    # выбираем лучший сосед
-                    if idx == 0:
-                        target = bins[idx + 1]
-                        # small_bins.remove(bin_label)
-                    elif idx == len(bins) - 1:
-                        target = bins[idx - 1]
-                    else:
-                        left = bins[idx - 1]
-                        right = bins[idx + 1]
-    
-                        target = (
-                            right
-                            if bin_counts[left] >= bin_counts[right]
-                            else left
-                        )
-    
-                    df.loc[df["AgeBin"] == bin_label, "AgeBin"] = target
-    
-    
-                    # 🔥 КРИТИЧНО: очищаем категории после каждого шага
-                    df["AgeBin"] = df["AgeBin"].cat.remove_unused_categories()
-        """"""
-        bin_counts = df["AgeBin"].value_counts().sort_index()
-        # Move AgeBin column after age column
-
-        for bin_interval, count in bin_counts.items():
-            if count <= 1:
-                # Найдём соседний бин (предыдущий или следующий)
-                idx = list(bin_counts.index).index(bin_interval)
-
-                if idx == 0:
-                    # объединяем со следующим
-                    target_bin = bin_counts.index[idx + 1]
-                else:
-                    # объединяем с предыдущим
-                    target_bin = bin_counts.index[idx - 1]
-
-                df.loc[df["AgeBin"] == bin_interval, "AgeBin"] = target_bin
-        return df
-        """
 
     def split_on_train_and_test_datasets_based_on_age_bins_loss_bins(self, data):
         """
@@ -449,8 +452,10 @@ class DatasetSplitter:
         ####################################################### VALIDATION ################################################
         ###################################################################################################################
 
+    """
     def split_by_validation(self, dataframe, RANDOM_STATE, bin_width = 5, bin_left_bound=15, bin_right_bound=95):
-        """Select validation split type"""
+        """#Select validation split type#
+    """
 
         folds = {}
 
@@ -464,7 +469,7 @@ class DatasetSplitter:
                 dataframe, RANDOM_STATE, bin_width, bin_left_bound, bin_right_bound)  # cross-validation не требует тренировки на одном сплите
 
             return folds
-
+    """
     def run_simple_split(self, dataframe, RANDOM_STATE, bin_width=5, bin_left_bound=15, bin_right_bound=95):
         """Run simple split"""
         # 1. train/test split
@@ -475,15 +480,16 @@ class DatasetSplitter:
             dataframe, RANDOM_STATE=RANDOM_STATE, bin_width=bin_width, bin_left_bound=bin_left_bound, bin_right_bound=bin_right_bound, age_bins=True
         )
 
-        dict = {}
+        """dict = {}
 
         dict[f.Fold.train_data] = train_data
         dict[f.Fold.test_data] = test_data
         dict[f.Fold.train_ages] = train_ages
         dict[f.Fold.test_ages] = test_ages
-
+        
         return dict
-
+        """
+        return train_data, test_data, train_ages, test_ages
 
     """
 

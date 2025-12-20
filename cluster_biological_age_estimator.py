@@ -862,7 +862,8 @@ def bio_age_estimating(provider, version, type, sex, hcf):
     cbae = ClusterBiologicalAgeEstimator(dataframe)
 
 
-
+def pipeline_cycle():
+    pass
 
 if __name__ == '__main__':
 
@@ -898,31 +899,11 @@ if __name__ == '__main__':
     dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=8, imputing_method=di.ImputingMethod.mean)
     #fe.create_filled(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=6, imputing_method=di.ImputingMethod.mean)
 
-    valid = ds.Validation.cross_validation
+    valid = ds.Validation.simple
     #splitter = ds.DatasetSplitter(validation=valid)
     #folds = splitter.split(dataframe, RANDOM_STATE=42, bin_left_bound=15, bin_right_bound=95)
 
-    features = dataframe.columns.tolist()
 
-    cv = ds.AgeStratifiedKFold(
-        n_splits=5,
-        bin_width=5,
-        age_min=15,
-        age_max=95,
-        random_state=42
-    )
-
-    pipeline = Pipeline(steps=[
-        ("age_imputer", abi.AgeBinImputer(
-            age_col="age",
-            features=features,
-            bin_width=5
-        )),
-        ("drop_age", dc.DropColumns(columns=["age"])),
-        ("scaler", StandardScaler()),
-        ("pca_viz", pc.PCAVisualizer(n_components=3)),
-        ("cluster", KMeans(n_clusters=3, random_state=42))
-    ])
 
     """
     scores = cross_val_score(
@@ -951,59 +932,109 @@ if __name__ == '__main__':
 
     scores = []
 
-    #pca_visualizer = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
 
-    for fold_idx, (train_idx, test_idx) in enumerate(
-            cv.split(dataframe, y=dataframe["age"])
-    ):
-        X_train = dataframe.iloc[train_idx]
-        X_test = dataframe.iloc[test_idx]
+    bin_width = 5
+    age_min = 15
+    age_max = 95
+
+    features = dataframe.columns.tolist()
+
+    pipeline = Pipeline(steps=[
+        ("age_imputer", abi.AgeBinImputer(
+            age_col="age",
+            features=features,
+            bin_width=5
+        )),
+        ("drop_age", dc.DropColumns(columns=["age"])),
+        ("scaler", StandardScaler()),
+        ("cluster", KMeans(n_clusters=3, random_state=42))
+    ])
+
+    pca_visualizer = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
+
+
+    if valid == ds.Validation.simple:
+        splitter = ds.StratifiedSplitter()
+        X_train, X_test, ages_train, ages_test = splitter.run_simple_split(dataframe, RANDOM_STATE=42, bin_width=bin_width, bin_left_bound=age_min, bin_right_bound=age_max)
+
+        train_X_Y = pd.concat([X_train, ages_train], axis=1)
+        test_X_Y = pd.concat([X_test, ages_test], axis=1)
 
         # 1️⃣ обучаем pipeline
-        pipeline.fit(X_train)
+        pipeline.fit(train_X_Y)
 
         # 2️⃣ transform train (без cluster)
-        X_train_transformed = pipeline[:-1].transform(X_train)
+        X_train_transformed = pipeline[:-1].transform(train_X_Y)
 
-        #pca_visualizer.fit_transform(X_train_transformed)
+        title = f"Train data (PCA, 3D)"
+        pca_visualizer.fit(X_train_transformed)
+        pca_visualizer.plot_pca(X_train_transformed, y=None, title=title)
 
-        # 3️⃣ labels train
-        train_labels = pipeline[-1].predict(X_train_transformed)
+    elif valid == ds.Validation.cross_validation:
 
-        # 4️⃣ PCA (ТОЛЬКО для визуализации)
-        pca = PCA(n_components=3)
-        X_pca = pca.fit_transform(X_train_transformed)
-
-        # 5️⃣ 3D plot
-        fig = plt.figure(figsize=(7, 6))
-        ax = fig.add_subplot(111, projection="3d")
-
-        scatter = ax.scatter(
-            X_pca[:, 0],
-            X_pca[:, 1],
-            X_pca[:, 2],
-            c=train_labels,
-            cmap="tab10",
-            s=15,
-            alpha=0.8
+        cv = ds.AgeStratifiedKFold(
+            n_splits=5,
+            bin_width=bin_width,
+            age_min=age_min,
+            age_max=age_max,
+            random_state=42
         )
 
-        ax.set_title(f"Fold {fold_idx + 1}: Train data (PCA, 3D)")
-        ax.set_xlabel("PC1")
-        ax.set_ylabel("PC2")
-        ax.set_zlabel("PC3")
+        for fold_idx, (train_idx, test_idx) in enumerate(
+                cv.split(dataframe, y=dataframe["age"])
+        ):
+            X_train = dataframe.iloc[train_idx]
+            X_test = dataframe.iloc[test_idx]
 
-        plt.tight_layout()
-        plt.show()
+            # 1️⃣ обучаем pipeline
+            pipeline.fit(X_train)
 
-        # 6️⃣ silhouette на test
-        X_test_transformed = pipeline[:-1].transform(X_test)
-        test_labels = pipeline[-1].predict(X_test_transformed)
+            # 2️⃣ transform train (без cluster)
+            X_train_transformed = pipeline[:-1].transform(X_train)
 
-        score = silhouette_score(X_test_transformed, test_labels)
-        scores.append(score)
+            title = f"Fold {fold_idx + 1}: Train data (PCA, 3D)"
+            pca_visualizer.fit(X_train_transformed)
+            pca_visualizer.plot_pca(X_train_transformed, y=None, title=title)
 
-        print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
+
+            # 3️⃣ labels train
+            train_labels = pipeline[-1].predict(X_train_transformed)
+
+            # 4️⃣ PCA (ТОЛЬКО для визуализации)
+            #pca_visualizer.fit_transform(X_train_transformed)
+            #pca = PCA(n_components=3)
+            #X_pca = pca.fit_transform(X_train_transformed)
+
+            # 5️⃣ 3D plot
+            #fig = plt.figure(figsize=(7, 6))
+            #ax = fig.add_subplot(111, projection="3d")
+
+            #scatter = ax.scatter(
+            #    X_pca[:, 0],
+            #    X_pca[:, 1],
+            #    X_pca[:, 2],
+            #    c=train_labels,
+            #    cmap="tab10",
+            #    s=15,
+            #    alpha=0.8
+            #)
+
+            #ax.set_title(f"Fold {fold_idx + 1}: Train data (PCA, 3D)")
+            #ax.set_xlabel("PC1")
+            #ax.set_ylabel("PC2")
+            #ax.set_zlabel("PC3")
+
+            #plt.tight_layout()
+            #plt.show()
+
+            # 6️⃣ silhouette на test
+            X_test_transformed = pipeline[:-1].transform(X_test)
+            test_labels = pipeline[-1].predict(X_test_transformed)
+
+            score = silhouette_score(X_test_transformed, test_labels)
+            scores.append(score)
+
+            print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
 
     for key, fold in folds.items():
         train_date = fold[f.Fold.train_data]

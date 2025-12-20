@@ -50,7 +50,7 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
 
 
 
-    def transform(self, X, membership_matrix=None, centers=None, show_indexes=False, ages=None, gradient=True):
+    def plot_pca(self, X, y=None, title="3 component PCA", membership_matrix=None, centers=None,  show_indexes=False,  gradient=True):
         """ Plot clustered data in the space of principal components. Correctly works for 3 components!
 
             input:
@@ -108,7 +108,8 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
                 ax.set_xlabel('Principal Component 1', fontsize=15)
                 ax.set_ylabel('Principal Component 2', fontsize=15)
                 ax.set_zlabel('Principal Component 3', fontsize=15)
-                ax.set_title('3 component PCA', fontsize=20)
+                ax.set_title(title, fontsize=20)
+
             elif language == "ukrainian":
                 ax.set_xlabel('Головна компонента 1', fontsize=15)
                 ax.set_ylabel('Головна компонента 2', fontsize=15)
@@ -205,7 +206,8 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
                         principalDf['principal component 2'],
                         principalDf['principal component 3'],
                         c=person_colors,
-                        s=50
+                        s=15,
+                        alpha=0.8
                     )
                 elif (membership_matrix.ndim == 2 or membership_matrix.ndim == 1) and (not gradient):
                     # Create target data with one column with labels and named 'Age category'
@@ -223,7 +225,8 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
                                    , finalDf.loc[indicesToKeep, 'principal component 2']
                                    , finalDf.loc[indicesToKeep, 'principal component 3']
                                    , c=color
-                                   , s=50)
+                                   , s=15
+                                   , alpha=0.8)
             else:
 
                 # Create target data with one column with labels and named 'Age category'
@@ -242,7 +245,8 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
                                , finalDf.loc[indicesToKeep, 'principal component 2']
                                , finalDf.loc[indicesToKeep, 'principal component 3']
                                , c=color
-                               , s=50)
+                               , s=15
+                               , alpha=0.8)
 
             if (show_indexes):
                 # Добавляем метки с номерами объектов рядом с точками
@@ -269,13 +273,13 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
                         Подписи будут выглядеть гораздо лучше.
                     """
 
-            if ages is not None:
+            if y is not None:
                 # Добавляем метки с возрастами объектов рядом с точками
                 for i in finalDf.index:
                      ax.text(finalDf.loc[i, 'principal component 1']+ 0.05,
                             finalDf.loc[i, 'principal component 2']+ 0.05,
                             finalDf.loc[i, 'principal component 3']+ 0.05,
-                    str(ages[i]),  # Здесь str(i) будет выводить номер объекта (индекс)
+                    str(y[i]),  # Здесь str(i) будет выводить номер объекта (индекс)
                     fontsize=9, color='black')
 
 
@@ -337,6 +341,7 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
             ax.set_ylim([principalDf['principal component 2'].min(), principalDf['principal component 2'].max()])
             ax.set_zlim([principalDf['principal component 3'].min(), principalDf['principal component 3'].max()])
 
+            plt.tight_layout()
             plt.show()
 
         self._fold_counter += 1
