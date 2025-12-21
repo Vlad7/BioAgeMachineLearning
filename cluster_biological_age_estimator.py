@@ -62,16 +62,18 @@ from mpl_toolkits.mplot3d import Axes3D
 
 class BaseClusterBiologicalAgeEstimator:
 
-    def __init__ (self, folds, validation):
+    def __init__ (self):
         """Constructor.
             input:
                 folds - dictionary with fold number as key and dictionary as value.
                         For that dictionary there are 'train_data', 'test_data', 'train_ages',
                         'test_ages' as keys (from fold.py) and values as dataframes"""
 
-        self.folds = folds #Даний словник в подальшій роботі доповнюється іншими ключами
+        #self.folds = folds #Даний словник в подальшій роботі доповнюється іншими ключами
                            #з fold.py.
-        self.validation = validation
+        #self.validation = validation
+
+        """
         #self.folds = []
         #self.scaled_folds = []
         #self.folds_centers = []
@@ -92,15 +94,15 @@ class BaseClusterBiologicalAgeEstimator:
         imputer = abi.AgeBinImputer(bin_width=5, features=NUMERIC_COLS)
         train_ages_df_imputed = imputer.fit_transform(train_ages_df)
         val_ages_df_imputed = imputer.transform(val_ages_df)
-
+        """
 
 
 
         # 1. Валидация
         # ClAnalysisMale.minimal_spanning_tree_clustering()
-
+    """
     def _scale_data(self):
-        """Scaling"""
+        #Scaling
 
         self.scaler = StandardScaler()
 
@@ -113,7 +115,7 @@ class BaseClusterBiologicalAgeEstimator:
 
             self.folds[fold][f.Fold.train_data_scaled] = train_data_scaled
             self.folds[fold][f.Fold.test_data_scaled] = test_data_scaled
-
+    """
 
 
 
