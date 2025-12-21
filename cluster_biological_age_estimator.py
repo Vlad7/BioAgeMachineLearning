@@ -324,34 +324,40 @@ class BaseClusterBiologicalAgeEstimator:
 #################################################################################################
 
 class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
-    def __init__(self, folds, validation):
-        super().__init__(folds=folds, validation=validation)
-        #self.n_clusters = n_clusters
+    def __init__(self, folds, validation, n_clusters=5):
+        #super().__init__(folds=folds, validation=validation)
+        super().__init__()
+
+        self.n_clusters = n_clusters
 
     #def _train_clustering_model(self, C):
      #   self._train_kmeans(C)
 
 
-    def clusters_number_input(self):
-        self.clustering_interface = ci.ClusteringInterface()
 
-        clusters_num = self.clustering_interface.kmeans_clustering_input()
-        return clusters_num
+    def indexes_of_persons_of_each_cluster(self, labels):
 
-    def _train_model(self, train_data_scaled, train_ages, clusters_num):
-        self.ClAnalysis = ca.ClusterAnalysis()
-        self.clustering_interface = ci.ClusteringInterface()
+        """ Find list of persons indexes for each cluster
 
-        self.ClAnalysis.elbow(train_data_scaled, range(1, 11))
+            input:
+                - labels - list with cluster labels, for each person as index
+                            and element as cluster label
+                    example: [ 1 0 2 0 1 0 2]
 
-        centers, labels = \
-            self.ClAnalysis.kmeans_clustering(train_data_scaled, clusters_num)
+            output:
 
-        pca = pca_complex.plot_pca(train_data_scaled, labels, centers, False, None, False)
+                - dictionary with indexes of persons in each cluster from
+                    example {0: [1, 3, 5], 1: [0, 4], 2: [2, 6]}
+        """
+        unique_clusters = np.unique(labels) # List of unique clusters, example [0, 1, 2]
 
-        clusters_bio_age = self.clusters_biological_age(train_ages, labels)
+        # Create a dictionary with an empty list for each unique class. It's correct variant
+        indexes_of_persons_in_each_cluster = {key: [] for key in unique_clusters}
 
-        return centers, labels, clusters_bio_age
+        for index, cluster_number in enumerate(labels):
+            indexes_of_persons_in_each_cluster[cluster_number].append(index)
+
+        return indexes_of_persons_in_each_cluster
 
 
 
@@ -440,29 +446,7 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
 
         return r2, mae, mse, corr, preds
 
-    def indexes_of_persons_of_each_cluster(self, labels):
 
-        """ Find list of persons indexes for each cluster
-
-            input:
-                - labels - list with cluster labels, for each person as index
-                            and element as cluster label
-                    example: [ 1 0 2 0 1 0 2]
-
-            output:
-
-                - dictionary with indexes of persons in each cluster from
-                    example {0: [1, 3, 5], 1: [0, 4], 2: [2, 6]}
-        """
-        unique_clusters = np.unique(labels) # List of unique clusters, example [0, 1, 2]
-
-        # Create a dictionary with an empty list for each unique class. It's correct variant
-        indexes_of_persons_in_each_cluster = {key: [] for key in unique_clusters}
-
-        for index, cluster_number in enumerate(labels):
-            indexes_of_persons_in_each_cluster[cluster_number].append(index)
-
-        return indexes_of_persons_in_each_cluster
 
     def evaluate_on_test(self, test_X, test_ages, cluster_ages, centers, return_preds=False):
         """
@@ -490,9 +474,9 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         if test_X.shape[0] != test_ages.shape[0]:
             raise ValueError("test_X and test_ages must have same first dimension")
 
-        preds = []
-        for x in test_X:
-            preds.append(self.biol_age(x, cluster_ages, centers))
+        preds = self.predict(test_X)
+        #for x in test_X:
+        #    preds.append(self.biol_age(x, cluster_ages, centers))
         preds = np.array(preds, dtype=float)
         # можно игнорировать nan или выбрасывать
         mask = ~np.isnan(preds)
@@ -545,22 +529,86 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
             return r2, mae, mse, corr, preds
         return r2, mae, mse, corr
 
+    """
+    def _train_model(self, train_data_scaled, train_ages, clusters_num):
+        self.ClAnalysis = ca.ClusterAnalysis()
+        self.clustering_interface = ci.ClusteringInterface()
+
+        self.ClAnalysis.elbow(train_data_scaled, range(1, 11))
+
+        centers, labels = \
+            self.ClAnalysis.kmeans_clustering(train_data_scaled, clusters_num)
+
+        pca = pca_complex.plot_pca(train_data_scaled, labels, centers, False, None, False)
+
+        clusters_bio_age = self.clusters_biological_age(train_ages, labels)
+
+        return centers, labels, clusters_bio_age
+    """
+
     def fit(self, X, y):
-        self.model = KMeans(n_clusters=self.n_clusters)
-        self.labels = self.model.fit_predict(X)
-        self.centers = self.model.cluster_centers_
+        """X - train data scaled
+           Y - train ages"""
 
-        self.compute_cluster_ages(y)
+        #X = np.asarray(X)
+        #y = np.asarray(y).reshape(-1)
 
+        self.ClAnalysis = ca.ClusterAnalysis()
+        self.centers_, self.labels_ = self.ClAnalysis.kmeans_clustering(
+            X, self.n_clusters
+        )
+
+        self.cluster_bio_age_ = self.clusters_biological_age(y, self.labels_)
+        return self
+
+        #self.model = KMeans(n_clusters=self.n_clusters)
+        #self.labels = self.model.fit_predict(X)
+        #self.centers = self.model.cluster_centers_
+
+        #self.compute_cluster_ages(y)
+
+    """
     def compute_cluster_ages(self, train_ages):
         self.cluster_ages = {}
         for c in range(self.n_clusters):
             idx = np.where(self.labels == c)[0]
             self.cluster_ages[c] = np.mean(train_ages[idx])
+    """
+
+    def biol_age(self, pacient, bio_age, centers):
+        """Method for biological age calculation based on:
+
+        :param test_data_scaled: scaled test dataset
+        :param bio_age: biological age of clusters
+        :param centers: centers of clusters
+        :return: biological age of a person of the cluster
+        """
+
+        min_distance = 100000000
+        min_index = 0
+        for index, center in enumerate(centers):
+            dist = distance.euclidean(center, pacient)
+            if dist < min_distance:
+                min_distance = dist
+                min_index = index
+
+        return bio_age[min_index]
 
     def predict(self, X):
-        labels = self.model.predict(X)
-        return np.array([self.cluster_ages[l] for l in labels])
+
+        #X = np.asarray(X)
+        preds = []
+
+        for x in X:
+            preds.append(
+                self.biol_age(x, self.cluster_bio_age_, self.centers_)
+            )
+
+        return np.array(preds)
+
+
+        #labels = self.model.predict(X)
+        #return np.array([self.cluster_ages[l] for l in labels])
 
 ##########################################################################################
 ############################## C-MEANS BIOLOGICAL AGE ESTIMATION #########################
