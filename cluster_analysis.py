@@ -3,6 +3,69 @@ import numpy as np
 import matplotlib.pyplot as plt
 import scipy.spatial.distance as ssd
 import skfuzzy as fuzz
+from sklearn.base import BaseEstimator, ClusterMixin
+from sklearn.cluster import KMeans
+
+
+class KMeansClusterer(BaseEstimator, ClusterMixin):
+    def __init__(self, n_clusters=3, random_state=None):
+        """k-means clusterning constructor
+
+        :param n_clusters: number of clusters
+        :param random_state:
+        """
+        self.n_clusters = n_clusters
+        self.random_state = random_state
+
+    def fit(self, X, y=None):
+        """
+            input: X - dataframe with features (biomarkers), better train set, scaled
+
+            output: kmeans.cluster_centers_ - centers of clusters as result of kmeans
+                            kmeans.labels_          - labels of clusters for each person
+
+                    Example:
+                        x = [4, 5, 10, 4, 3, 11, 14 , 6, 10, 12]
+                        y = [21, 19, 24, 17, 16, 25, 24, 22, 21, 21]
+                        data = list(zip(x, y))
+
+                    Finish the k-means algorithm
+                """
+        self.model_ = KMeans(
+            n_clusters=self.n_clusters,
+            init="k-means++",
+            random_state=self.random_state
+        )
+        # K-means++ - improved K-means algorithm with center initialization
+
+
+        self.model_.fit(X)
+
+        self.cluster_centers_ = self.model_.cluster_centers_
+        self.labels_ = self.model_.labels_
+
+        """Transformation labels list to membership u matrix
+
+                        classes_number = len(set(labels))
+                        persons_number = len(labels)
+
+                        u = np.zeros((classes_number, persons_number))
+
+                        for i in range(len(labels)):
+                            u[labels[i]][i] = 1
+                        """
+        # The kmeans_clustering method is called, which returns the centers of the resulting clusters
+        # and the membership vector of people to the clusters
+
+        return self
+
+    def predict(self, X):
+        return self.model_.predict(X)
+
+    def fit_predict(self, X, y=None):
+        self.fit(X, y)
+        return self.predict(X)
+
 
 class ClusterAnalysis:
 
@@ -13,45 +76,6 @@ class ClusterAnalysis:
     ###################### k-means++ clustering ########################
     ####################################################################
 
-    def kmeans_clustering(self, data, clusters_number):
-
-        """k-means clusterning
-
-            input: data - dataframe with features (biomarkers), better train set, scaled
-                   clusters_number - number of clusters
-
-            output: kmeans.cluster_centers_ - centers of clusters as result of kmeans
-                    kmeans.labels_          - labels of clusters for each person
-
-            Example:
-                x = [4, 5, 10, 4, 3, 11, 14 , 6, 10, 12]
-                y = [21, 19, 24, 17, 16, 25, 24, 22, 21, 21]
-                data = list(zip(x, y))
-
-            Finish the k-means algorithm
-        """
-
-        # K-means++ - improved K-means algorithm with center initialization
-
-        kmeans = KMeans(n_clusters=clusters_number, init='k-means++')
-        kmeans.fit(data)
-
-        """Transformation labels list to membership u matrix
-
-                classes_number = len(set(labels))
-                persons_number = len(labels)
-
-                u = np.zeros((classes_number, persons_number))
-
-                for i in range(len(labels)):
-                    u[labels[i]][i] = 1
-                """
-        # The kmeans_clustering method is called, which returns the centers of the resulting clusters
-        # and the membership vector of people to the clusters
-        return kmeans.cluster_centers_, kmeans.labels_
-
-
-        
     def elbow(self, data, k_range, language="english"):
         """Elbow method to determine cluster numbers.
             input: data - dataframe with features (biomarkers), better train set, scaled
