@@ -67,37 +67,16 @@ class KMeansClusterer(BaseEstimator, ClusterMixin):
         return self.predict(X)
 
 
-class ClusterAnalysis:
+class CMeansClusterer(BaseEstimator, ClusterMixin):
+    def __init__(self, n_clusters=3, random_state=None):
+        """k-means clusterning constructor
 
-    def __init__(self):
-        pass
-
-    ####################################################################
-    ###################### k-means++ clustering ########################
-    ####################################################################
-
-    def elbow(self, data, k_range, language="english"):
-        """Elbow method to determine cluster numbers.
-            input: data - dataframe with features (biomarkers), better train set, scaled
+        :param n_clusters: number of clusters
+        :param random_state:
         """
-        from yellowbrick.cluster import KElbowVisualizer
+        self.n_clusters = n_clusters
+        self.random_state = random_state
 
-        # Instantiate the clustering model and visualizer
-        km = KMeans(random_state=42, init='k-means++')
-        visualizer = KElbowVisualizer(km, k=k_range)
-
-        visualizer.fit(data)  # Fit the data to the visualizer
-
-        """
-        if language == "ukraine":
-            # ---- УКРАЇНСЬКІ ПІДПИСИ ----
-            visualizer.ax.set_title("")
-            plt.title("Метод ліктя для вибору кількості кластерів")
-            plt.xlabel("Кількість кластерів k")
-            plt.ylabel("Внутрішньокластерна сума квадратів (WCSS)")
-
-        visualizer.show()  # Finalize and render the figure
-        """
     ###################################################################################################
     ################################# Initialising centers for cmeans #################################
     ###################################################################################################
@@ -142,11 +121,94 @@ class ClusterAnalysis:
                     break
                 else:
                     # Стандартный расчет при ненулевом расстоянии
-                    denominator = sum((distances[i, j] / distances[k, j]) ** (2 / (m - 1)) for k in range(n_clusters) if
-                                      distances[k, j] != 0)
+                    denominator = sum(
+                        (distances[i, j] / distances[k, j]) ** (2 / (m - 1)) for k in range(n_clusters) if
+                        distances[k, j] != 0)
                     U[i, j] = 1 / denominator
 
         return U
+    def fit(self, X, y=None):
+        """
+            input: X - dataframe with features (biomarkers), better train set, scaled
+
+            output: kmeans.cluster_centers_ - centers of clusters as result of kmeans
+                            kmeans.labels_          - labels of clusters for each person
+
+                    Example:
+                        x = [4, 5, 10, 4, 3, 11, 14 , 6, 10, 12]
+                        y = [21, 19, 24, 17, 16, 25, 24, 22, 21, 21]
+                        data = list(zip(x, y))
+
+                    Finish the k-means algorithm
+                """
+        self.model_ = KMeans(
+            n_clusters=self.n_clusters,
+            init="k-means++",
+            random_state=self.random_state
+        )
+        # K-means++ - improved K-means algorithm with center initialization
+
+
+        self.model_.fit(X)
+
+        self.cluster_centers_ = self.model_.cluster_centers_
+        self.labels_ = self.model_.labels_
+
+        """Transformation labels list to membership u matrix
+
+                        classes_number = len(set(labels))
+                        persons_number = len(labels)
+
+                        u = np.zeros((classes_number, persons_number))
+
+                        for i in range(len(labels)):
+                            u[labels[i]][i] = 1
+                        """
+        # The kmeans_clustering method is called, which returns the centers of the resulting clusters
+        # and the membership vector of people to the clusters
+
+        return self
+
+    def predict(self, X):
+        return self.model_.predict(X)
+
+    def fit_predict(self, X, y=None):
+        self.fit(X, y)
+        return self.predict(X)
+
+
+class ClusterAnalysis:
+
+    def __init__(self):
+        pass
+
+    ####################################################################
+    ###################### k-means++ clustering ########################
+    ####################################################################
+
+    def elbow(self, data, k_range, language="english"):
+        """Elbow method to determine cluster numbers.
+            input: data - dataframe with features (biomarkers), better train set, scaled
+        """
+        from yellowbrick.cluster import KElbowVisualizer
+
+        # Instantiate the clustering model and visualizer
+        km = KMeans(random_state=42, init='k-means++')
+        visualizer = KElbowVisualizer(km, k=k_range)
+
+        visualizer.fit(data)  # Fit the data to the visualizer
+
+        """
+        if language == "ukraine":
+            # ---- УКРАЇНСЬКІ ПІДПИСИ ----
+            visualizer.ax.set_title("")
+            plt.title("Метод ліктя для вибору кількості кластерів")
+            plt.xlabel("Кількість кластерів k")
+            plt.ylabel("Внутрішньокластерна сума квадратів (WCSS)")
+
+        visualizer.show()  # Finalize and render the figure
+        """
+
 
     def cmeans_clustering(self, dataset, clasters_number, m=3.0):
 

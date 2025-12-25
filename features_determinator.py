@@ -42,13 +42,25 @@ def determine_features_of_GERONTOLOGY_NEW_BIOCHEMISTRY(is_hight_correlated_with_
 def determine_features_of_GERONTOLOGY_NEW_BONES(is_hight_correlated_with_age_features=False):
     method = di.ImputingMethod.polynomial
 
-    features = ft.gerontology_bones_all
+    #features = ft.gerontology_bones_all
 
 
     # Add all attributes from bones
 
-    print("All features: " + str(features))
+    #print("All features: " + str(features))
 
+    # Add all attributes from gematology
+    if is_hight_correlated_with_age_features == False:
+        features = ft.gerontology_bones_all
+
+        print("All features: " + str(features))
+        return features, method
+
+    else:
+        # Select feature labels that hight correlates with age
+        features = ft.gerontology_bones_hight_correlation_with_age
+        print("Selected features: " + str(features))
+        return features, method
 
 
     return features, method

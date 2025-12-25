@@ -98,7 +98,16 @@ def case_8():
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age
 
 
+def case_9():
+    provider = di.Provider.GERONTOLOGY
+    version = di.GERONTOLOGY.NEW
+    type_ = di.DatasetType.Bones
+    sex = di.Sex.Female
+    age_lower = 40
+    age_upper = 92
+    is_hight_correlated_with_age = True
 
+    return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age
 
 ############################### For Iris dataset
 """

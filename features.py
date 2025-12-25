@@ -44,6 +44,8 @@ gerontology_bones_all=['BMI',
                     'TBS'
 ]
 
+gerontology_bones_hight_correlation_with_age = ["Frax-all", "FRAX-hip"]
+
 # Gerontology gematology all features
 
 gerontology_gematology_all=[

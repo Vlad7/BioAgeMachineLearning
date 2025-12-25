@@ -124,9 +124,9 @@ class BaseClusterBiologicalAgeEstimator:
 
     def _process(self):
 
-        maes = []
-        correlations = []
-        r2_scores_list = []
+        #maes = []
+        #correlations = []
+        #r2_scores_list = []
 
         if self.validation == ds.Validation.simple:
             pass
@@ -494,7 +494,7 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         # labels = self.model.predict(X)
         # return np.array([self.cluster_ages[l] for l in labels])
 
-
+    """
     def _evaluate(self, test_data_scaled, test_ages, clusters_bio_age, centers):
         # self.test_ages = self.test_ages.reset_index(drop=True)
 
@@ -507,7 +507,7 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         )
 
         return r2, mae, mse, corr, preds
-
+    """
 
 
     def evaluate_on_test(self, predictions, test_ages, return_preds=False):
@@ -965,16 +965,20 @@ def pipeline_cycle(pipeline, X_train_with_ages, X_test_with_ages, validation):
 
     KMeansCBAEstimator = KMeansClusterBiologicalAgeEstimator(3)
     #train_age
-    age = pipeline.named_steps["age_keeper"].get_age()
+    age_train = pipeline.named_steps["age_keeper"].get_age()
 
 
     X_test_transformed = pipeline[:-1].transform(X_test_with_ages)
     test_labels = clusterer.predict(X_test_transformed)
+    #Only after transform X_test_with_ages
+    age_test = pipeline.named_steps["age_keeper"].get_age()
 
 
-    KMeansCBAEstimator.fit(age, labels)
+    KMeansCBAEstimator.fit(age_train, labels)
     predictions = KMeansCBAEstimator.predict(test_labels)
-    test_labels_handle = KMeansCBAEstimator.clusters_by_centers(X_test_transformed)
+    r2, mae, mse, corr = KMeansCBAEstimator.evaluate_on_test(predictions, age_test)
+    #test_labels_handle = KMeansCBAEstimator.clusters_by_centers(X_test_transformed)
+
 
     """
     if len(test_labels) == len(test_labels_handle):
@@ -1018,14 +1022,14 @@ def pipeline_cycle(pipeline, X_train_with_ages, X_test_with_ages, validation):
     # 6️⃣ silhouette на test
     # labels = pipeline.predict(test_df)
 
-
+    """
     score = silhouette_score(X_test_transformed, test_labels)
     scores.append(score)
-
+    
     print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
+    """
 
-
-    pass
+    return r2, mae, mse, corr, predictions
 
 if __name__ == '__main__':
 
@@ -1058,7 +1062,9 @@ if __name__ == '__main__':
 
 
     # Fill empty
-    dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=8, imputing_method=di.ImputingMethod.mean)
+    dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=2, imputing_method=di.ImputingMethod.mean)
+
+    #dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=8, imputing_method=di.ImputingMethod.mean)
     #fe.create_filled(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=6, imputing_method=di.ImputingMethod.mean)
 
     valid = ds.Validation.simple
@@ -1100,7 +1106,7 @@ if __name__ == '__main__':
 
     features = dataframe.columns.tolist()
 
-    pipeline = Pipeline(steps=[
+    pipeline_k_means = Pipeline(steps=[
         ("age_imputer", abi.AgeBinImputer(
             age_col="age",
             features=features,
@@ -1108,8 +1114,20 @@ if __name__ == '__main__':
         )),
         ("age_keeper", ak.AgeKeeper(age_col="age")),
         ("scaler", StandardScaler()),
-        ("cluster", ca.KMeansClusterer(n_clusters=3, random_state=42))
+        ("cluster", ca.KMeansClusterer(n_clusters=25, random_state=42))
         #("cluster", KMeans(n_clusters=3, random_state=42))
+    ])
+
+    pipeline_c_means = Pipeline(steps=[
+        ("age_imputer", abi.AgeBinImputer(
+            age_col="age",
+            features=features,
+            bin_width=5
+        )),
+        ("age_keeper", ak.AgeKeeper(age_col="age")),
+        ("scaler", StandardScaler()),
+        ("cluster", ca.KMeansClusterer(n_clusters=25, random_state=42))
+        # ("cluster", KMeans(n_clusters=3, random_state=42))
     ])
 
     #pca_visualizer = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
@@ -1122,7 +1140,7 @@ if __name__ == '__main__':
         train_X_Y = pd.concat([X_train, ages_train], axis=1)
         test_X_Y = pd.concat([X_test, ages_test], axis=1)
 
-        pipeline_cycle(pipeline, train_X_Y, test_X_Y, valid)
+        pipeline_cycle(pipeline_k_means, train_X_Y, test_X_Y, valid)
 
 
     elif valid == ds.Validation.cross_validation:
@@ -1135,13 +1153,38 @@ if __name__ == '__main__':
             random_state=42
         )
 
+        maes = []
+        correlations = []
+        r2_scores_list = []
+
         for fold_idx, (train_idx, test_idx) in enumerate(
                 cv.split(dataframe, y=dataframe["age"])
         ):
             X_train_with_ages = dataframe.iloc[train_idx]
             X_test_with_ages = dataframe.iloc[test_idx]
 
-            pipeline_cycle(pipeline, X_train_with_ages, X_test_with_ages)
+
+
+
+            # 4. оценка
+            r2, mae, mse, corr, preds =  pipeline_cycle(pipeline_k_means, X_train_with_ages, X_test_with_ages, validation=valid)
+
+            preds = np.array(preds)
+
+
+
+            maes.append(mae)
+
+            # corr = np.corrcoef(preds, y_test)[0, 1]
+            correlations.append(corr)
+
+            # r2 = r2_score(y_test, preds)
+            r2_scores_list.append(r2)
+
+        print("MAE по фолдам:", maes)
+        print("Середній MAE:", np.mean(maes))
+        print("Середня кореляція:", np.mean(correlations))
+        print("Середній R2:", np.mean(r2_scores_list))
 
 
     """ Цей шматок коду для роботи з словником фолдів
