@@ -1092,7 +1092,7 @@ if __name__ == '__main__':
     ]"""
 
 
-
+    cluster_type = ClusteringType.c_means
 
 
     results = []
@@ -1126,9 +1126,25 @@ if __name__ == '__main__':
         )),
         ("age_keeper", ak.AgeKeeper(age_col="age")),
         ("scaler", StandardScaler()),
-        ("cluster", ca.KMeansClusterer(n_clusters=25, random_state=42))
+        ("cluster", ca.CMeansClusterer(n_clusters=3, m=3.0, error = 0.005, maxiter = 1000, random_state=42))
         # ("cluster", KMeans(n_clusters=3, random_state=42))
     ])
+
+    """pipeline = Pipeline([
+    ("scaler", StandardScaler()),
+    ("cluster", CMeansClusterer(n_clusters=3, m=3.0))
+    ])
+
+    pipeline.fit(X_train)
+    
+    clusterer = pipeline.named_steps["cluster"]
+    
+    labels = clusterer.labels_
+    membership = clusterer.membership_matrix_
+    centers = clusterer.cluster_centers_
+    
+    test_labels = clusterer.predict(X_test)
+    test_membership = clusterer.membership_matrix_"""
 
     #pca_visualizer = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
 
@@ -1140,7 +1156,11 @@ if __name__ == '__main__':
         train_X_Y = pd.concat([X_train, ages_train], axis=1)
         test_X_Y = pd.concat([X_test, ages_test], axis=1)
 
-        pipeline_cycle(pipeline_k_means, train_X_Y, test_X_Y, valid)
+        if cluster_type == ClusteringType.k_means:
+            pipeline_cycle(pipeline_k_means, train_X_Y, test_X_Y, valid, cluster_type)
+        elif cluster_type == ClusteringType.c_means:
+            pipeline_cycle(pipeline_c_means, train_X_Y, test_X_Y, valid, cluster_type)
+
 
 
     elif valid == ds.Validation.cross_validation:
@@ -1163,8 +1183,10 @@ if __name__ == '__main__':
             X_train_with_ages = dataframe.iloc[train_idx]
             X_test_with_ages = dataframe.iloc[test_idx]
 
-
-
+            if cluster_type == ClusteringType.k_means:
+                pipeline_cycle(pipeline_k_means, X_train_with_ages, X_test_with_ages, validation=valid)
+            elif cluster_type == ClusteringType.c_means:
+                pipeline_cycle(pipeline_c_means, train_X_Y, test_X_Y, valid)
 
             # 4. оценка
             r2, mae, mse, corr, preds =  pipeline_cycle(pipeline_k_means, X_train_with_ages, X_test_with_ages, validation=valid)

@@ -6,11 +6,11 @@
   <component name="ChangeListManager">
     <list default="true" id="2e56020f-939b-4fa1-8d2c-5aea2b22e9ea" name="Changes" comment="Before refactoring ClusterAnalysis.py">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/cases.py" beforeDir="false" afterPath="$PROJECT_DIR$/cases.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.docx" beforeDir="false" afterPath="$PROJECT_DIR$/README.docx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/cluster_analysis.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_analysis.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/cluster_biological_age_estimator.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_biological_age_estimator.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/features.py" beforeDir="false" afterPath="$PROJECT_DIR$/features.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/features_determinator.py" beforeDir="false" afterPath="$PROJECT_DIR$/features_determinator.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/~$ЖНО СДЕЛАТЬ!!!.docx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/НУЖНО СДЕЛАТЬ!!!.docx" beforeDir="false" afterPath="$PROJECT_DIR$/НУЖНО СДЕЛАТЬ!!!.docx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -66,26 +66,26 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Python tests.Doctests in _pca.executor": "Run",
-    "Python.DBSCAN.executor": "Run",
-    "Python.GK.executor": "Run",
-    "Python.HClustering.executor": "Run",
-    "Python.HDBSCAN.executor": "Run",
-    "Python.HDivisimClustering.executor": "Run",
-    "Python.cluster_biological_age_estimator (1).executor": "Run",
-    "Python.cluster_biological_age_estimator.executor": "Run",
-    "Python.fill_empty.executor": "Run",
-    "Python.main.executor": "Run",
-    "Python.tests.executor": "Run",
-    "RunOnceActivity.git.unshallow": "true",
-    "git-widget-placeholder": "old__school",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "reference.idesettings.debugger.python",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Python tests.Doctests in _pca.executor&quot;: &quot;Run&quot;,
+    &quot;Python.DBSCAN.executor&quot;: &quot;Run&quot;,
+    &quot;Python.GK.executor&quot;: &quot;Run&quot;,
+    &quot;Python.HClustering.executor&quot;: &quot;Run&quot;,
+    &quot;Python.HDBSCAN.executor&quot;: &quot;Run&quot;,
+    &quot;Python.HDivisimClustering.executor&quot;: &quot;Run&quot;,
+    &quot;Python.cluster_biological_age_estimator (1).executor&quot;: &quot;Run&quot;,
+    &quot;Python.cluster_biological_age_estimator.executor&quot;: &quot;Run&quot;,
+    &quot;Python.fill_empty.executor&quot;: &quot;Run&quot;,
+    &quot;Python.main.executor&quot;: &quot;Run&quot;,
+    &quot;Python.tests.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;old__school&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;reference.idesettings.debugger.python&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager" selected="Python.cluster_biological_age_estimator">
     <configuration name="GK" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="GClustering" />

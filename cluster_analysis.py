@@ -68,7 +68,7 @@ class KMeansClusterer(BaseEstimator, ClusterMixin):
 
 
 class CMeansClusterer(BaseEstimator, ClusterMixin):
-    def __init__(self, n_clusters=3, random_state=None):
+    def __init__(self, n_clusters=3, m=3.0, error=0.005, maxiter=1000, random_state=None):
         """k-means clusterning constructor
 
         :param n_clusters: number of clusters
@@ -76,14 +76,22 @@ class CMeansClusterer(BaseEstimator, ClusterMixin):
         """
         self.n_clusters = n_clusters
         self.random_state = random_state
+        self.m = m
+        self.error = error
+        self.maxiter = maxiter
+
 
     ###################################################################################################
     ################################# Initialising centers for cmeans #################################
     ###################################################################################################
 
-    def initialize_centers_kmeans_pp(self, data, num_clusters):
+    def initialize_centers_kmeans_pp(self, data, num_clusters, RANDOM_STATE=42):
         """Initialize centers"""
         centers = []
+        if RANDOM_STATE==42:
+            np.random.seed(42)
+        else:
+            np.random.seed(RANDOM_STATE)
         centers.append(data[np.random.randint(0, len(data))])
 
         for _ in range(1, num_clusters):
@@ -127,54 +135,108 @@ class CMeansClusterer(BaseEstimator, ClusterMixin):
                     U[i, j] = 1 / denominator
 
         return U
+
     def fit(self, X, y=None):
         """
             input: X - dataframe with features (biomarkers), better train set, scaled
 
-            output: kmeans.cluster_centers_ - centers of clusters as result of kmeans
-                            kmeans.labels_          - labels of clusters for each person
-
-                    Example:
+                        Example:
                         x = [4, 5, 10, 4, 3, 11, 14 , 6, 10, 12]
                         y = [21, 19, 24, 17, 16, 25, 24, 22, 21, 21]
                         data = list(zip(x, y))
 
-                    Finish the k-means algorithm
+                    Finish the C-means algorithm
                 """
-        self.model_ = KMeans(
-            n_clusters=self.n_clusters,
-            init="k-means++",
-            random_state=self.random_state
-        )
-        # K-means++ - improved K-means algorithm with center initialization
+
+        # data = np.random.rand(100, 2)  # Данные
+        # data = list(zip(x, y))
+
+        print(X)
+
+        data = np.array(X)
+
+        # Пример использования
+
+        # m = 3  # Параметр "размытия"
+
+        # Initializing centers matrix by k-means++ method
+        centers = self.initialize_centers_kmeans_pp(data, self.n_clusters, self.random_state)
+
+        print(centers)
+
+        # Начальная матрица приналежности
+        membership_matrix = self.calculate_initial_membership_matrix(data, centers, self.m)
+
+        # C-means clustering
+        # m - fuzziness parameter
+        cntr, u, u0, d, jm, p, fpc = fuzz.cluster.cmeans(
+            np.transpose(data), c=self.n_clusters, m=self.m, error=self.error, maxiter=self.maxiter, init=membership_matrix)
+
+        # fpc - fuzzy partition coefficient
+
+        self.cluster_centers_ = cntr
+        self.membership_matrix_ = u
+        self.labels_ = np.argmax(u, axis=0)
 
 
-        self.model_.fit(X)
 
-        self.cluster_centers_ = self.model_.cluster_centers_
-        self.labels_ = self.model_.labels_
 
-        """Transformation labels list to membership u matrix
 
-                        classes_number = len(set(labels))
-                        persons_number = len(labels)
-
-                        u = np.zeros((classes_number, persons_number))
-
-                        for i in range(len(labels)):
-                            u[labels[i]][i] = 1
-                        """
-        # The kmeans_clustering method is called, which returns the centers of the resulting clusters
+        # The fit method is called, which returns the centers of the resulting clusters
         # and the membership vector of people to the clusters
 
         return self
 
     def predict(self, X):
-        return self.model_.predict(X)
+
+        """
+                    input: X - dataframe with features (biomarkers), better test set, scaled
+
+                                Example:
+                                x = [4, 5, 10, 4, 3, 11, 14 , 6, 10, 12]
+                                y = [21, 19, 24, 17, 16, 25, 24, 22, 21, 21]
+                                data = list(zip(x, y))
+
+                            Finish the c-means algorithm
+                        """
+
+        # data = np.random.rand(100, 2)  # Данные
+        # data = list(zip(x, y))
+
+        print(X)
+
+        data = np.array(X)
+
+        # Пример использования
+
+        # m = 3  # Параметр "размытия"
+
+
+        # Начальная матрица приналежности
+        membership_matrix = self.calculate_initial_membership_matrix(data, self.cluster_centers_, self.m)
+
+        # C-means clustering
+        # m - fuzziness parameter
+        u, u0, d, jm, p, fpc = fuzz.cluster.cmeans_predict(
+            np.transpose(data), cntr_trained=self.cluster_centers_, m=self.m, error=self.error, maxiter=self.maxiter,
+            init=membership_matrix, metric='euclidean')
+
+        # fpc - fuzzy partition coefficient
+
+
+        self.membership_matrix_ = u
+        return np.argmax(u, axis=0)
+
+        # The predict method is called, which returns the centers of the resulting clusters
+        # and the membership vector of people to the clusters
+
+
+
+
 
     def fit_predict(self, X, y=None):
         self.fit(X, y)
-        return self.predict(X)
+        return self.labels_
 
 
 class ClusterAnalysis:
