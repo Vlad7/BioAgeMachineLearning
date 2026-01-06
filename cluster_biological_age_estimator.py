@@ -60,6 +60,7 @@ from sklearn.metrics import silhouette_score
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 import age_keeper as ak
+import correlation_selector as cors
 
 class BaseClusterBiologicalAgeEstimator:
 
@@ -221,7 +222,86 @@ class BaseClusterBiologicalAgeEstimator:
 
 
 
+    def evaluate_on_test(self, predictions, test_ages, return_preds=False):
+        """
+        Посчитать MAE на тестовой выборке.
+        test_X: array-like shape (N_test, F)
+        test_ages: array-like shape (N_test,)
+        cluster_ages: array-like shape (C,)
+        Возвращает: MAE (и опционально список предсказаний)
+        """
 
+        """
+        MAE = 0
+        for index in range(len(self.test_data_scaled)):
+            age = self.biol_age(self.test_data_scaled[index], clusters_bio_age_dict, centers)
+            age_target = self.test_ages[index]
+            MAE += abs(age - age_target)
+            print(age)
+
+        MAE = MAE / len(self.test_data_scaled)
+        print(MAE)
+        """
+
+        #test_X = np.asarray(test_X)
+        #test_ages = np.asarray(test_ages).reshape(-1)
+        #if test_X.shape[0] != test_ages.shape[0]:
+        #    raise ValueError("test_X and test_ages must have same first dimension")
+
+        preds = predictions
+        #for x in test_X:
+        #    preds.append(self.biol_age(x, cluster_ages, centers))
+        preds = np.array(preds, dtype=float)
+        # можно игнорировать nan или выбрасывать
+        mask = ~np.isnan(preds)
+        if not np.any(mask):
+            raise ValueError("All predictions are NaN")
+
+        errors = np.abs(preds[mask] - test_ages[mask])
+        max_error = errors.max()
+        min_error = errors.min()
+        mae = np.mean(errors)
+        mse = np.mean(errors ** 2)
+
+        # corr, _ = pearsonr(labels_np.flatten(), preds_np.flatten())  # Flatten для векторів
+        corr, _ = pearsonr(test_ages[mask], preds[mask])  # Flatten для векторів
+        r2 = r2_score(test_ages[mask], preds[mask])
+
+        print('Model folds:')
+        print('R2:', r2)
+        print("MAE: {0}; | MAX: {1}; | MIN: {2}".format(mae, max_error, min_error))
+        print("MSE: {0}".format(mse))
+        print("Correlation: {0}".format(corr))
+        # print(f"Time: {execution_time}")
+        column_width = 15
+
+        print('|{:<{}}|{:<{}}|'.format('Real age', column_width, 'Predicted', column_width))
+        print('|{:<{}}|{:<{}}|'.format('-' * column_width, column_width, '-' * column_width, column_width))
+
+        for i in range(3):
+            real_age = test_ages[mask][i]
+            predicted_age = preds[mask][i]
+            formatted_real_age = '{:.3f}'.format(real_age)
+            formatted_predicted_age = '{:.3f}'.format(predicted_age)
+            print('|{:<{}}|{:<{}}|'.format(formatted_real_age, column_width, formatted_predicted_age, column_width))
+
+        """
+        print(np.unique(preds[mask]))
+
+        print("Var preds:", np.var(preds[mask]))
+        print("Var ages:", np.var(test_ages[mask]))
+        print("N:", len(test_ages[mask]))
+
+        print("Preds stats:")
+        print("min:", np.nanmin(preds))
+        print("max:", np.nanmax(preds))
+        print("unique:", len(np.unique(preds)))
+
+        # Или подробнее:
+        print("unique values:", np.unique(preds))"""
+        if return_preds:
+            return r2, mae, mse, corr, preds
+        return r2, mae, mse, corr
 
 
     @abstractmethod
@@ -314,9 +394,9 @@ class BaseClusterBiologicalAgeEstimator:
         pass
 
 
-    @abstractmethod
-    def evaluate_on_test(self, test_X, test_ages, cluster_ages, centers, return_preds=False):
-       pass
+    #@abstractmethod
+    #def evaluate_on_test(self, test_X, test_ages, cluster_ages, centers, return_preds=False):
+    #   pass
 
     @abstractmethod
     def _evaluate(self):
@@ -510,86 +590,6 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
     """
 
 
-    def evaluate_on_test(self, predictions, test_ages, return_preds=False):
-        """
-        Посчитать MAE на тестовой выборке.
-        test_X: array-like shape (N_test, F)
-        test_ages: array-like shape (N_test,)
-        cluster_ages: array-like shape (C,)
-        Возвращает: MAE (и опционально список предсказаний)
-        """
-
-        """
-        MAE = 0
-        for index in range(len(self.test_data_scaled)):
-            age = self.biol_age(self.test_data_scaled[index], clusters_bio_age_dict, centers)
-            age_target = self.test_ages[index]
-            MAE += abs(age - age_target)
-            print(age)
-
-        MAE = MAE / len(self.test_data_scaled)
-        print(MAE)
-        """
-
-        #test_X = np.asarray(test_X)
-        #test_ages = np.asarray(test_ages).reshape(-1)
-        #if test_X.shape[0] != test_ages.shape[0]:
-        #    raise ValueError("test_X and test_ages must have same first dimension")
-
-        preds = predictions
-        #for x in test_X:
-        #    preds.append(self.biol_age(x, cluster_ages, centers))
-        preds = np.array(preds, dtype=float)
-        # можно игнорировать nan или выбрасывать
-        mask = ~np.isnan(preds)
-        if not np.any(mask):
-            raise ValueError("All predictions are NaN")
-
-        errors = np.abs(preds[mask] - test_ages[mask])
-        max_error = errors.max()
-        min_error = errors.min()
-        mae = np.mean(errors)
-        mse = np.mean(errors ** 2)
-
-        # corr, _ = pearsonr(labels_np.flatten(), preds_np.flatten())  # Flatten для векторів
-        corr, _ = pearsonr(test_ages[mask], preds[mask])  # Flatten для векторів
-        r2 = r2_score(test_ages[mask], preds[mask])
-
-        print('Model folds:')
-        print('R2:', r2)
-        print("MAE: {0}; | MAX: {1}; | MIN: {2}".format(mae, max_error, min_error))
-        print("MSE: {0}".format(mse))
-        print("Correlation: {0}".format(corr))
-        # print(f"Time: {execution_time}")
-        column_width = 15
-
-        print('|{:<{}}|{:<{}}|'.format('Real age', column_width, 'Predicted', column_width))
-        print('|{:<{}}|{:<{}}|'.format('-' * column_width, column_width, '-' * column_width, column_width))
-
-        for i in range(3):
-            real_age = test_ages[mask][i]
-            predicted_age = preds[mask][i]
-            formatted_real_age = '{:.3f}'.format(real_age)
-            formatted_predicted_age = '{:.3f}'.format(predicted_age)
-            print('|{:<{}}|{:<{}}|'.format(formatted_real_age, column_width, formatted_predicted_age, column_width))
-
-        """
-        print(np.unique(preds[mask]))
-
-        print("Var preds:", np.var(preds[mask]))
-        print("Var ages:", np.var(test_ages[mask]))
-        print("N:", len(test_ages[mask]))
-
-        print("Preds stats:")
-        print("min:", np.nanmin(preds))
-        print("max:", np.nanmax(preds))
-        print("unique:", len(np.unique(preds)))
-
-        # Или подробнее:
-        print("unique values:", np.unique(preds))"""
-        if return_preds:
-            return r2, mae, mse, corr, preds
-        return r2, mae, mse, corr
 
 
 
@@ -630,9 +630,11 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
 ##########################################################################################
 
 class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
-    def __init__(self, folds, validation, m=2.0):
+    #def __init__(self, folds, validation, m=2.0):
+    def __init__(self, m=2.0):
         self.m = m
-        super().__init__(folds=folds, validation=validation)
+        super().__init__()
+        #super().__init__(folds=folds, validation=validation)
 
         # self.n_clusters = n_clusters
 
@@ -650,21 +652,8 @@ class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         clusters_num = self.clustering_interface.cmeans_clustering_input()
         return clusters_num
 
-    def _train_model(self, train_data_scaled, train_ages, clusters_num):
-        self.ClAnalysis = ca.ClusterAnalysis()
-
-        centers, u = \
-            self.ClAnalysis.cmeans_clustering(train_data_scaled, clusters_num, self.m)
-
-        pca = pca_complex.plot_pca(train_data_scaled, u, centers, False, None, False)
-
-
-        """centers: numpy array shape (C, n_features) - центры кластеров в признаковом пространстве"""
-        clusters_bio_age_dict_AI = self.clusters_biological_age(train_ages, u, self.m)
-
-        clusters_bio_age = [clusters_bio_age_dict_AI[k] for k in sorted(clusters_bio_age_dict_AI)]
-
-        return centers, u, clusters_bio_age
+    #######################################################################################
+    #######################################################################################
 
     def clusters_biological_age_handmade(self, train_ages_dataframe, u):
 
@@ -730,6 +719,9 @@ class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         return clusters_bio_age  # (C,)
 
 
+    #########################################################################################
+    #########################################################################################
+
     def membership_from_distances(self, x, centers, m=2.0, eps=5e-3): #m=2 eps=1e-12
         """
         Вычислить степени принадлежности нового образца x к кластерам по центрам.
@@ -743,9 +735,9 @@ class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         """
         C = centers.shape[0]
 
-        x = np.asarray(x).reshape(-1) # Column array
+        x_reshaped = np.asarray(x).reshape(-1) # Column array
         # расстояния Евклида (L2)
-        dists = np.linalg.norm(centers - x, axis=1)  # (C,) Евклидово расстояние между двумя векторами
+        dists = np.linalg.norm(centers - x_reshaped, axis=1)  # (C,) Евклидово расстояние между двумя векторами
 
         # если какой-то d == 0 -> принадлежность 1 к этому кластеру
         zero_idx = np.where(dists <= eps)[0] # np.where(dists <= eps) возвращает индексы, где расстояние ≤ eps.
@@ -783,19 +775,7 @@ class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         u = u / u.sum()
         return u
 
-    def predict_age_for_sample(self, x, cluster_ages, centers, m=2.0):
-        """
-        Для одного примера x: вычислить принадлежности по центрам и вернуть предсказанный возраст.
-        cluster_ages: array (C,) - возраст каждого кластера
-        """
-        u_x = self.membership_from_distances(x, centers, m=m)
-        # предсказание — взвешенное среднее cluster_ages по весам u_x
-        # сумма u_x = 1, но на всякий случай:
-        denom = u_x.sum()
-        if denom == 0:
-            # защитное поведение
-            return np.nan
-        return float(np.dot(u_x, cluster_ages) / denom)
+
 
     def _evaluate(self, test_data_scaled, test_ages, clusters_bio_age, centers):
         # self.test_ages = self.test_ages.reset_index(drop=True)
@@ -813,15 +793,15 @@ class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
 
 
 
-
+    """Old version. For removing!
     def evaluate_on_test(self, test_X, test_ages, cluster_ages, centers, m=3.0, return_preds=False):
-        """
-        Посчитать MAE на тестовой выборке.
-        test_X: array-like shape (N_test, F)
-        test_ages: array-like shape (N_test,)
-        cluster_ages: array-like shape (C,)
-        Возвращает: MAE (и опционально список предсказаний)
-        """
+    """
+    #Посчитать MAE на тестовой выборке.
+    #test_X: array-like shape (N_test, F)
+    #test_ages: array-like shape (N_test,)
+    #   cluster_ages: array-like shape (C,)
+    #    Возвращает: MAE (и опционально список предсказаний)
+    """
         test_X = np.asarray(test_X)
         test_ages = np.asarray(test_ages).reshape(-1)
         if test_X.shape[0] != test_ages.shape[0]:
@@ -856,24 +836,94 @@ class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         if return_preds:
             return r2, mae, mse, corr, preds
         return r2, mae, mse, corr
+    """
 
-    def fit(self, X, y):
-        self.centers, self.u = fuzzy_c_means_fit(X, C=self.n_clusters, m=self.m)
-        self.compute_cluster_ages(y)
 
-    def compute_cluster_ages(self, train_ages):
-        weights = self.u ** self.m
-        numer = weights.dot(train_ages)
-        denom = weights.sum(axis=1)
-        self.cluster_ages = numer / denom
 
-    def predict(self, X):
-        preds = []
-        for x in X:
-            u_x = membership_from_distances(x, self.centers, self.m)
-            age = np.sum(self.cluster_ages * u_x)
-            preds.append(age)
-        return np.array(preds)
+    def fit(self, train_ages, u):
+        """This method finds clusters biological age by ages dataframe and labels of persons membership
+                   in each cluster.
+                   input:
+                        #X - train data imputed, preprocessed and scaled
+                        Y - train ages"""
+            #centers, u = \
+            #    self.ClAnalysis.cmeans_clustering(train_data_scaled, clusters_num, self.m)
+
+            # pca = pca_complex.plot_pca(train_data_scaled, u, centers, False, None, False)
+
+        """centers: numpy array shape (C, n_features) - центры кластеров в признаковом пространстве"""
+        clusters_bio_age_dict_AI = self.clusters_biological_age(train_ages, u, self.m)
+
+        clusters_bio_age = [clusters_bio_age_dict_AI[k] for k in sorted(clusters_bio_age_dict_AI)]
+
+        self.cluster_bio_age_ = clusters_bio_age
+
+        return self
+        #return centers, u, clusters_bio_age
+
+        #self.centers, self.u = fuzzy_c_means_fit(X, C=self.n_clusters, m=self.m)
+        #self.compute_cluster_ages(y)
+
+
+
+    """
+    def predict_age_for_sample(self, x, cluster_ages, centers, m=2.0):
+    """
+    #Для одного примера x: вычислить принадлежности по центрам и вернуть предсказанный возраст.
+    #cluster_ages: array (C,) - возраст каждого кластера
+    """
+        u_x = self.membership_from_distances(x, centers, m=m)
+        # предсказание — взвешенное среднее cluster_ages по весам u_x
+        # сумма u_x = 1, но на всякий случай:
+        denom = u_x.sum()
+        if denom == 0:
+            # защитное поведение
+            return np.nan
+        return float(np.dot(u_x, cluster_ages) / denom)
+    """
+
+
+    def predict(self, u_x):
+        """Розрахувати та повернути передбачений біологічний вік за матрицею належності u. Для
+        пацієнтів кількості N оцінюється біологічний вік. Якщо u_x розміру (C, 1), розраховується
+        біологічний вік для одного пацієнта. Передбачення - зважене середнє cluster_ages по
+        вагам u_x. Сума u_x = 1, але про всяк випадок ділиться на суму в матриці належності для
+        заданого пацієнта.
+
+        u_x може розраховуватися як
+
+        u_x = self.membership_from_distances(x, centers, m=m)
+
+        або з cmeans.predict()
+
+        input:
+            u_x: матриця належності розміру (C, N).
+        output:
+            bio_age: вектор стовпець оцінених біологічних віків для пацієнтів
+
+        """
+
+
+        clusters_ages = np.transpose(np.array(self.cluster_bio_age_)) # cluster_ages: array (C,) - возраст каждого кластера
+        u_x = np.transpose(u_x)
+
+        if u_x.ndim == 1:
+            denom = u_x.sum()
+            return np.nan if denom == 0 else float(u_x @ clusters_ages / denom)
+
+        numer = u_x @ clusters_ages
+        denom = u_x.sum(axis=1)
+
+        predicted_bio_age = np.divide(
+            numer,
+            denom,
+            out=np.full_like(numer, np.nan),
+            where=denom != 0
+        )
+
+        return predicted_bio_age
+
+
 
 
 
@@ -925,10 +975,24 @@ def bio_age_estimating(provider, version, type, sex, hcf):
     cbae = ClusterBiologicalAgeEstimator(dataframe)
 
 
-def pipeline_cycle(pipeline, X_train_with_ages, X_test_with_ages, validation):
+def pipeline_cycle(X_train_with_ages, X_test_with_ages, validation):
+    pipeline_k_means = Pipeline(steps=[
+        ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="pearson")),
+        ("age_imputer", abi.AgeBinImputer(
+            age_col="age",
+            # features=features,
+            bin_width=5
+        )),
+        ("age_keeper", ak.AgeKeeper(age_col="age")),
+        ("scaler", StandardScaler()),
+        ("cluster", ca.KMeansClusterer(n_clusters=25, random_state=42))
+        # ("cluster", KMeans(n_clusters=3, random_state=42))
+    ])
 
     # 1️⃣ обучаем pipeline
+    #pipeline.fit(X_train_with_ages)
     pipeline.fit(X_train_with_ages)
+
 
     # 2️⃣ transform train (без cluster)
     X_train_transformed = pipeline[:-1].transform(X_train_with_ages)
@@ -938,7 +1002,7 @@ def pipeline_cycle(pipeline, X_train_with_ages, X_test_with_ages, validation):
 
     clusterer = pipeline.named_steps["cluster"]
     # 3️⃣ labels train
-    labels = clusterer.labels_
+
     centers = clusterer.cluster_centers_
 
 
@@ -959,9 +1023,14 @@ def pipeline_cycle(pipeline, X_train_with_ages, X_test_with_ages, validation):
 
     pca_visualizer2 = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
     pca_visualizer2.fit(X_train_transformed)
+
+
+    labels = clusterer.labels_
     pca_visualizer2.plot_pca(X_train_transformed, y=None, title=title, membership_matrix=labels, gradient=False)
 
+
     ##########################################################################################
+
 
     KMeansCBAEstimator = KMeansClusterBiologicalAgeEstimator(3)
     #train_age
@@ -1031,6 +1100,124 @@ def pipeline_cycle(pipeline, X_train_with_ages, X_test_with_ages, validation):
 
     return r2, mae, mse, corr, predictions
 
+
+def pipeline_cycle_cmeans(pipeline, X_train_with_ages, X_test_with_ages, validation):
+    # 1️⃣ обучаем pipeline
+    pipeline.fit(X_train_with_ages)
+
+    # 2️⃣ transform train (без cluster)
+    X_train_transformed = pipeline[:-1].transform(X_train_with_ages)
+
+    # labels = pipeline["cluster"].predict(X_train_transformed)
+
+    clusterer = pipeline.named_steps["cluster"]
+    # 3️⃣ labels train
+
+    centers = clusterer.cluster_centers_
+    u = clusterer.membership_matrix_
+
+    """
+    if validation == ds.Validation.simple:
+        clusters_number = KMeansCBAEstimator.input_interface()
+        KMeansCBAEstimator.n_clusters = clusters_number
+    else:
+        pass
+    """
+
+    # 4️⃣ PCA (ТОЛЬКО для визуализации) #######################################################
+    title = f"Train data (PCA, 3D)"
+    pca_visualizer = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
+
+    pca_visualizer.fit(X_train_transformed)
+    pca_visualizer.plot_pca(X_train_transformed, y=None, title=title, gradient=False)
+
+    pca_visualizer2 = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
+    pca_visualizer2.fit(X_train_transformed)
+
+
+
+    pca_visualizer2.plot_pca(X_train_transformed, y=None, title=title, membership_matrix=u,
+                                 gradient=False)
+    #pca = pca_complex.plot_pca(train_data_scaled, u, centers, False, None, False)
+
+    ##########################################################################################
+
+    CMeansCBAEstimator = CMeansClusterBiologicalAgeEstimator(m=2)
+
+    # train_age
+    age_train = pipeline.named_steps["age_keeper"].get_age()
+
+    X_test_transformed = pipeline[:-1].transform(X_test_with_ages)
+    # Only after transform X_test_with_ages
+    age_test = pipeline.named_steps["age_keeper"].get_age()
+
+    CMeansCBAEstimator.fit(age_train, u=u)
+    u_handle = CMeansCBAEstimator.membership_from_distances(X_test_transformed, centers=centers)
+    test_labels = clusterer.predict(X_test_transformed)
+    test_membership = clusterer.membership_matrix_
+    predictions = CMeansCBAEstimator.predict(test_membership)
+    r2, mae, mse, corr = CMeansCBAEstimator.evaluate_on_test(predictions, age_test)
+    pass
+
+
+    #KMeansCBAEstimator.fit(age_train, labels)
+    #predictions = KMeansCBAEstimator.predict(test_labels)
+    #r2, mae, mse, corr = KMeansCBAEstimator.evaluate_on_test(predictions, age_test)
+    # test_labels_handle = KMeansCBAEstimator.clusters_by_centers(X_test_transformed)
+
+
+    """
+    if len(test_labels) == len(test_labels_handle):
+        print("Equals!")
+        for i in range(0, len(test_labels), 1):
+            if test_labels[i] != test_labels_handle[i]:
+                print("Not equals")
+                break
+    """
+    # KMeansCBAEstimator.predict()
+
+    # train_labels = pipeline[-1].predict(X_train_transformed)
+
+    # pca_visualizer.fit_transform(X_train_transformed)
+    # pca = PCA(n_components=3)
+    # X_pca = pca.fit_transform(X_train_transformed)
+
+    # 5️⃣ 3D plot
+    # fig = plt.figure(figsize=(7, 6))
+    # ax = fig.add_subplot(111, projection="3d")
+
+    # scatter = ax.scatter(
+    #    X_pca[:, 0],
+    #    X_pca[:, 1],
+    #    X_pca[:, 2],
+    #    c=train_labels,
+    #    cmap="tab10",
+    #    s=15,
+    #    alpha=0.8
+    # )
+
+    # ax.set_title(f"Fold {fold_idx + 1}: Train data (PCA, 3D)")
+    # ax.set_xlabel("PC1")
+    # ax.set_ylabel("PC2")
+    # ax.set_zlabel("PC3")
+
+    # plt.tight_layout()
+    # plt.show()
+
+    # 6️⃣ silhouette на test
+    # labels = pipeline.predict(test_df)
+
+    """
+    score = silhouette_score(X_test_transformed, test_labels)
+    scores.append(score)
+
+    print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
+    """
+
+    return r2, mae, mse, corr, predictions
+
+
+
 if __name__ == '__main__':
 
     provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age = cs.case_2()
@@ -1063,7 +1250,7 @@ if __name__ == '__main__':
 
     # Fill empty
     dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=2, imputing_method=di.ImputingMethod.mean)
-
+    number_of_high_correlation_features = 3
     #dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=8, imputing_method=di.ImputingMethod.mean)
     #fe.create_filled(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=6, imputing_method=di.ImputingMethod.mean)
 
@@ -1092,7 +1279,7 @@ if __name__ == '__main__':
     ]"""
 
 
-    cluster_type = ClusteringType.c_means
+    cluster_type = ClusteringType.k_means
 
 
     results = []
@@ -1106,27 +1293,19 @@ if __name__ == '__main__':
 
     features = dataframe.columns.tolist()
 
-    pipeline_k_means = Pipeline(steps=[
-        ("age_imputer", abi.AgeBinImputer(
-            age_col="age",
-            features=features,
-            bin_width=5
-        )),
-        ("age_keeper", ak.AgeKeeper(age_col="age")),
-        ("scaler", StandardScaler()),
-        ("cluster", ca.KMeansClusterer(n_clusters=25, random_state=42))
-        #("cluster", KMeans(n_clusters=3, random_state=42))
-    ])
+
 
     pipeline_c_means = Pipeline(steps=[
+        ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="pearson")),
+
         ("age_imputer", abi.AgeBinImputer(
             age_col="age",
-            features=features,
+            #features=features,
             bin_width=5
         )),
         ("age_keeper", ak.AgeKeeper(age_col="age")),
         ("scaler", StandardScaler()),
-        ("cluster", ca.CMeansClusterer(n_clusters=3, m=3.0, error = 0.005, maxiter = 1000, random_state=42))
+        ("cluster", ca.CMeansClusterer(n_clusters=3, m=2.0, error = 0.005, maxiter = 1000, random_state=42))
         # ("cluster", KMeans(n_clusters=3, random_state=42))
     ])
 
@@ -1157,9 +1336,9 @@ if __name__ == '__main__':
         test_X_Y = pd.concat([X_test, ages_test], axis=1)
 
         if cluster_type == ClusteringType.k_means:
-            pipeline_cycle(pipeline_k_means, train_X_Y, test_X_Y, valid, cluster_type)
+            pipeline_cycle(train_X_Y, test_X_Y, valid)
         elif cluster_type == ClusteringType.c_means:
-            pipeline_cycle(pipeline_c_means, train_X_Y, test_X_Y, valid, cluster_type)
+            pipeline_cycle_cmeans(pipeline_c_means, train_X_Y, test_X_Y, valid)
 
 
 
@@ -1184,12 +1363,11 @@ if __name__ == '__main__':
             X_test_with_ages = dataframe.iloc[test_idx]
 
             if cluster_type == ClusteringType.k_means:
-                pipeline_cycle(pipeline_k_means, X_train_with_ages, X_test_with_ages, validation=valid)
+                r2, mae, mse, corr, preds =  pipeline_cycle(X_train_with_ages, X_test_with_ages, valid)
             elif cluster_type == ClusteringType.c_means:
-                pipeline_cycle(pipeline_c_means, train_X_Y, test_X_Y, valid)
+                r2, mae, mse, corr, preds =  pipeline_cycle_cmeans(pipeline_c_means, X_train_with_ages, X_test_with_ages, valid)
 
             # 4. оценка
-            r2, mae, mse, corr, preds =  pipeline_cycle(pipeline_k_means, X_train_with_ages, X_test_with_ages, validation=valid)
 
             preds = np.array(preds)
 

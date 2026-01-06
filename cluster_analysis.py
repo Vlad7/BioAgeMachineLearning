@@ -335,7 +335,7 @@ class ClusterAnalysis:
 
             summ = 0
 
-            persons_indexes = indexes_of_persons_in_clusters[cluster_number]
+            persons_indexes =indexe s_of_persons_in_clusters[cluster_number]
 
             for person_index in persons_indexes:
                 summ += train_ages_dataframe['Age'].values[person_index] * u[cluster_number][person_index]

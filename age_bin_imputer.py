@@ -3,9 +3,10 @@ import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 
 class AgeBinImputer(BaseEstimator, TransformerMixin):
-    def __init__(self, age_col="age", features=None, bin_width=5):
+    #def __init__(self, age_col="age", features=None, bin_width=5):
+    def __init__(self, age_col="age", bin_width=5):
         self.age_col = age_col
-        self.features = features
+        #self.features = features
         self.bin_width = bin_width
 
         self.bins_ = None
@@ -18,6 +19,11 @@ class AgeBinImputer(BaseEstimator, TransformerMixin):
 
     def fit(self, X, y=None):
         df = X.copy()
+
+        features = df.columns.drop(self.age_col)
+
+
+        self.features_ = list(features)
 
         age_min = int(df[self.age_col].min())
         age_max = int(df[self.age_col].max())
@@ -37,12 +43,12 @@ class AgeBinImputer(BaseEstimator, TransformerMixin):
         # mean по бінах
         self.bin_means_ = (
             df
-            .groupby("age_bin", observed=True)[self.features]
+            .groupby("age_bin", observed=True)[self.features_]
             .mean()
         )
 
         # глобальні середні (train)
-        self.global_means_ = df[self.features].mean()
+        self.global_means_ = df[self.features_].mean()
 
         # центри бінів для nearest
         self.bin_centers_ = {
@@ -70,7 +76,7 @@ class AgeBinImputer(BaseEstimator, TransformerMixin):
             include_lowest=True
         )
 
-        for col in self.features:
+        for col in self.features_:
             values = df[col]
 
             # 1️⃣ пряме мапування
