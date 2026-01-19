@@ -5,6 +5,11 @@ from sklearn.base import BaseEstimator, TransformerMixin
 class AgeBinImputer(BaseEstimator, TransformerMixin):
     #def __init__(self, age_col="age", features=None, bin_width=5):
     def __init__(self, age_col="age", bin_width=5):
+        """
+
+        :param age_col: column name with age
+        :param bin_width:
+        """
         self.age_col = age_col
         #self.features = features
         self.bin_width = bin_width
@@ -20,14 +25,14 @@ class AgeBinImputer(BaseEstimator, TransformerMixin):
     def fit(self, X, y=None):
         df = X.copy()
 
+        # Only features without age
         features = df.columns.drop(self.age_col)
-
-
         self.features_ = list(features)
 
         age_min = int(df[self.age_col].min())
         age_max = int(df[self.age_col].max())
 
+        # Age bins
         self.bins_ = np.arange(
             age_min,
             age_max + self.bin_width,

@@ -1,3 +1,4 @@
+from jmespath.ast import projection
 from sklearn.cluster import KMeans
 import numpy as np
 import matplotlib.pyplot as plt
@@ -5,6 +6,7 @@ import scipy.spatial.distance as ssd
 import skfuzzy as fuzz
 from sklearn.base import BaseEstimator, ClusterMixin
 from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
 
 
 class KMeansClusterer(BaseEstimator, ClusterMixin):
@@ -239,6 +241,273 @@ class CMeansClusterer(BaseEstimator, ClusterMixin):
         return self.labels_
 
 
+
+class MSTClusterer(BaseEstimator, ClusterMixin):
+    def __init__(self, cutoff_scale=7, approximate=False, random_state=None):
+        """k-means clusterning constructor
+
+        :param n_clusters: number of clusters
+        :param random_state:
+        """
+        self.cutoff_scale = cutoff_scale
+        self.approximate = approximate
+        self.random_state = random_state
+
+
+
+    ###################################################################################################
+    ################################# Initialising centers for cmeans #################################
+    ###################################################################################################
+
+    def plot_mst(self, model, cmap='rainbow'):
+        #In real coordinates! Two coordinates
+
+        #Utility code to visualize a minimum spanning tree
+        X = model.X_fit_
+        fig, ax = plt.subplots(1, 2, figsize=(16, 6), sharex=True, sharey=True)
+        for axi, full_graph, colors in zip(ax, [True, False], ['lightblue', model.labels_]):
+            segments = model.get_graph_segments(full_graph=full_graph)
+            print(segments)
+            axi.plot(segments[0], segments[1], '-k', zorder=1, lw=1)
+            axi.scatter(X[:, 0], X[:, 1], c=colors, cmap=cmap, zorder=2)
+            axi.axis('tight')
+
+        ax[0].set_title('Full Minimum Spanning Tree', size=16)
+        ax[1].set_title('Trimmed Minimum Spanning Tree', size=16)
+        plt.show()
+
+
+    """
+    def plot_mst(self, model, cmap='rainbow'):
+
+        #Utility code to visualize a minimum spanning tree
+        X = model.X_fit_
+
+                            # Применяем PCA для проекции в пространство трех главных компонент
+        pca = PCA(n_components=3)
+        X_pca = pca.fit_transform(X)
+
+        # Создаем 3D-график
+        #fig = plt.figure(figsize=(16, 8))
+        #ax1 = fig.add_subplot(121, projection='3d')
+        #ax2 = fig.add_subplot(122, projection='3d')
+        fig, ax = plt.subplots(1, 2, figsize=(16, 6), sharex=True, sharey=True)
+
+        #for axi, full_graph, colors in zip([ax1, ax2], [True, False], ['lightblue', model.labels_]):
+
+        for axi, full_graph, colors in zip(ax, [True, False], ['lightblue', model.labels_]):
+            segments = model.get_graph_segments(full_graph=full_graph)
+            segments_pca = self.segments_from_features_space_to_principal_component_space(segments)
+            print(segments)
+            #axi.plot(segments[0], segments[1], '-k', zorder=1, lw=1)
+            #axi.scatter(X[:, 0], X[:, 1], c=colors, cmap=cmap, zorder=2)
+            #axi.axis('tight')
+            # Для каждого сегмента рисуем линию в пространстве PCA
+            for seg in segments:
+                p1 = X_pca[seg[0]]
+                p2 = X_pca[seg[1]]
+                axi.plot([p1[0], p2[0]], [p1[1], p2[1]], [p1[2], p2[2]], '-k', zorder=1, lw=1)
+
+            # Рисуем точки
+            scatter = i.scatter(X_pca[:, 0], X_pca[:, 1], X_pca[:, 2], c=colors, cmap=cmap, zorder=2)
+            ax.set_title('Full MST' if full_graph else 'Trimmed MST', size=16)
+
+            #ax[0].set_title('Full Minimum Spanning Tree', size=16)
+            #ax[1].set_title('Trimmed Minimum Spanning Tree', size=16);
+        plt.show()
+    """
+
+    def minimal_spanning_tree_clustering(self, X):
+        pass
+
+    def segments_from_features_space_to_principal_component_space(self, segments):
+        start_points_list = []
+        end_points_list = []
+
+        for i in range(len(segments)):
+            start_points_list.append(segments[i][0])
+            end_points_list.append(segments[i][1])
+
+        """import numpy as np
+            a = np.array((1,2,3))
+            b = np.array((2,3,4))
+            np.column_stack((a,b))
+            array([[1, 2],
+                    [2, 3],
+                    [3, 4]])"""
+
+        start_points = np.column_stack(start_points_list)  # Начальные точки рёбер
+        end_points = np.column_stack(end_points_list)  # Конечные точки рёбер
+
+        # Объединяем начало и конец рёбер для общей проекции
+        all_points = np.vstack([start_points, end_points])  # Все точки для PCA. Об'єднуємо рядки
+
+        # Применяем PCA для проекции из 16D в 3D
+        pca = PCA(n_components=3)
+        all_points_pca = pca.fit_transform(all_points)
+
+        # Разделяем обратно на начальные и конечные точки рёбер в новом 3D-пространстве
+        start_points_pca = all_points_pca[:len(start_points)]
+        end_points_pca = all_points_pca[len(start_points):]
+
+        return start_points_pca,
+
+
+
+
+    def fit(self, X, y=None):
+        """
+            input: X - dataframe with features (biomarkers), better train set, scaled, maybe selected features
+
+                        Example:
+                        x = [4, 5, 10, 4, 3, 11, 14 , 6, 10, 12]
+                        y = [21, 19, 24, 17, 16, 25, 24, 22, 21, 21]
+                        data = list(zip(x, y))
+
+                    Finish the MST algorithm
+                """
+
+        # data = np.random.rand(100, 2)  # Данные
+        # data = list(zip(x, y))
+
+        # from sklearn.datasets import make_blobs
+
+        # X, y = make_blobs(200, centers=4, random_state=42)
+        # X, y = make_blobs(n_samples=200, centers=4, n_features=16 ,
+        #          random_state=42)
+        # self.plot_pca(0, [0])
+
+
+
+        data = np.array(X)
+
+        # Пример использования
+
+
+        "input: X - dataframe with features (biomarkers), better train set, scaled, maybe selected features"
+        import seaborn as sns;
+        sns.set()
+
+        # matplotlib 1.4 + numpy 1.10 produces warnings; we'll filter these
+        import warnings;
+        warnings.filterwarnings('ignore', message='elementwise')
+
+
+
+        from mst_clustering import MSTClustering
+
+        model = MSTClustering(cutoff_scale=self.cutoff_scale, approximate=self.approximate)
+        print(data)
+
+        model.fit(data)
+        # self.labels_ = np.argmax(u, axis=0)
+        self.model_ = model
+        self.labels_ = model.labels_
+        # The fit method is called, which returns the labels of the resulting clusters
+        # and the graph
+        #self.labels_ = labels
+        #self.plot_mst(mod)
+
+
+        # plt.scatter(X[:, 0], X[:, 1], c=labels, cmap='rainbow');
+        # plt.show()
+
+        # plot_mst(model)
+
+        # print(labels)
+        # self.plo        t_pca(len(np.unique(labels)), labels)
+        # print(model.get_graph_segments(True))
+        # Допустим, segments содержит две строки — начало и конец рёбер в 16D пространстве:
+        # segments[0] — это координаты начала рёбер, segments[1] — координаты конца рёбер
+
+        #segments = model.get_graph_segments(True)
+
+        # Utility code to visualize a minimum spanning tree
+        #X = model.X_fit_
+
+        self.tree = model.full_tree_
+        #coo = tree.tocoo()
+        #edges = list(zip(coo.row, coo.col))
+
+        self.cluster_graph = model.cluster_graph_
+        #coo = cluster_graph.tocoo()
+        #edges = list(zip(coo.row, coo.col))
+
+
+
+
+
+        """
+        # create some data with four clusters
+        X, y = make_blobs(200, centers=4, random_state=42)
+
+        # predict the labels with the MST algorithm
+        model = MSTClustering(cutoff_scale=2)
+        labels = model.fit_predict(X)
+        print(labels)
+
+        # plot the results
+        plt.scatter(X[:, 0], X[:, 1], c=labels, cmap='rainbow')
+        plt.show()
+        """
+        return self
+
+
+
+
+
+    def predict(self, X):
+
+        """
+                    input: X - dataframe with features (biomarkers), better test set, scaled
+
+                                Example:
+                                x = [4, 5, 10, 4, 3, 11, 14 , 6, 10, 12]
+                                y = [21, 19, 24, 17, 16, 25, 24, 22, 21, 21]
+                                data = list(zip(x, y))
+
+                            Finish the c-means algorithm
+                        """
+
+        # data = np.random.rand(100, 2)  # Данные
+        # data = list(zip(x, y))
+
+        print(X)
+
+        data = np.array(X)
+
+        # Пример использования
+
+        # m = 3  # Параметр "размытия"
+
+
+        # Начальная матрица приналежности
+        membership_matrix = self.calculate_initial_membership_matrix(data, self.cluster_centers_, self.m)
+
+        # C-means clustering
+        # m - fuzziness parameter
+        u, u0, d, jm, p, fpc = fuzz.cluster.cmeans_predict(
+            np.transpose(data), cntr_trained=self.cluster_centers_, m=self.m, error=self.error, maxiter=self.maxiter,
+            init=membership_matrix, metric='euclidean')
+
+        # fpc - fuzzy partition coefficient
+
+
+        self.membership_matrix_ = u
+        return np.argmax(u, axis=0)
+
+        # The predict method is called, which returns the centers of the resulting clusters
+        # and the membership vector of people to the clusters
+
+
+
+
+
+    def fit_predict(self, X, y=None):
+        self.fit(X, y)
+        return self.labels_
+
+
 class ClusterAnalysis:
 
     def __init__(self):
@@ -347,161 +616,3 @@ class ClusterAnalysis:
         return clusters_bio_age
     """
 
-
-
-    def minimal_spanning_tree_clustering(self):
-
-        import seaborn as sns;
-        sns.set()
-
-        # matplotlib 1.4 + numpy 1.10 produces warnings; we'll filter these
-        import warnings;
-        warnings.filterwarnings('ignore', message='elementwise')
-
-        def plot_mst(model, cmap='rainbow'):
-
-            """Utility code to visualize a minimum spanning tree"""
-            X = model.X_fit_
-            fig, ax = plt.subplots(1, 2, figsize=(16, 6), sharex=True, sharey=True)
-            for axi, full_graph, colors in zip(ax, [True, False], ['lightblue', model.labels_]):
-                segments = model.get_graph_segments(full_graph=full_graph)
-                print(segments)
-                axi.plot(segments[0], segments[1], '-k', zorder=1, lw=1)
-                axi.scatter(X[:, 0], X[:, 1], c=colors, cmap=cmap, zorder=2)
-                axi.axis('tight')
-
-            ax[0].set_title('Full Minimum Spanning Tree', size=16)
-            ax[1].set_title('Trimmed Minimum Spanning Tree', size=16);
-            plt.show()
-
-        """
-               def plot_mst(model, cmap='rainbow'):
-
-                   #Utility code to visualize a minimum spanning tree
-                   X = model.X_fit_
-
-                                        # Применяем PCA для проекции в пространство трех главных компонент
-                                pca = PCA(n_components=3)
-                                   X_pca = pca.fit_transform(X)
-
-                    # Создаем 3D-график
-                   fig = plt.figure(figsize=(16, 8))
-                   ax1 = fig.add_subplot(121, projection='3d' )
-                   ax2 = fig.add_subplot(122, projection='3d')
-
-                   #fig, ax = plt.subplots(1, 2, figsize=(16, 6), sharex=True, sharey=True)
-                   for axi, full_graph, colors in zip([ax1, ax2], [True, False], ['lightblue', model.labels_]):
-                       segments = model.get_graph_segments(full_graph=full_graph)
-                       print(segments)
-                       #axi.plot(segments[0], segments[1], '-k', zorder=1, lw=1)
-                       #axi.scatter(X[:, 0], X[:, 1], c=colors, cmap=cmap, zorder=2)
-                       #axi.axis('tight')
-                        # Для каждого сегмента рисуем линию в пространстве PCA
-                       for seg in segments:
-                           p1 = X_pca[seg[0]]
-                           p2 = X_pca[seg[1]]
-                           ax.plot([p1[0], p2[0]], [p1[1], p2[1]], [p1[2], p2[2]], '-k', zorder=1, lw=1)
-
-                       # Рисуем точки
-                       scatter = ax.scatter(X_pca[:, 0], X_pca[:, 1], X_pca[:, 2], c=colors, cmap=cmap, zorder=2)
-                       ax.set_title('Full MST' if full_graph else 'Trimmed MST', size=16)
-
-                       #ax[0].set_title('Full Minimum Spanning Tree', size=16)
-                       #ax[1].set_title('Trimmed Minimum Spanning Tree', size=16);
-                   plt.show()
-               """
-
-        from sklearn.datasets import make_blobs
-
-        # X, y = make_blobs(200, centers=4, random_state=42)
-        # X, y = make_blobs(n_samples=200, centers=4, n_features=16 ,
-        #          random_state=42)
-        # self.plot_pca(0, [0])
-
-        from mst_clustering import MSTClustering
-
-        model = MSTClustering(cutoff_scale=7, approximate=False)
-
-        labels = model.fit_predict(self.train_data_selected_features_set_scaled)
-
-        # plt.scatter(X[:, 0], X[:, 1], c=labels, cmap='rainbow');
-        # plt.show()
-
-        # plot_mst(model)
-
-        # print(labels)
-        # self.plot_pca(len(np.unique(labels)), labels)
-        # print(model.get_graph_segments(True))
-        # Допустим, segments содержит две строки — начало и конец рёбер в 16D пространстве:
-        # segments[0] — это координаты начала рёбер, segments[1] — координаты конца рёбер
-
-        segments = model.get_graph_segments(True)
-
-        def segments_from_features_space_to_principal_component_space(segments):
-            start_points_list = []
-            end_points_list = []
-
-            for i in range(len(segments)):
-                start_points_list.append(segments[i][0])
-                end_points_list.append(segments[i][1])
-
-            """import numpy as np
-                a = np.array((1,2,3))
-                b = np.array((2,3,4))
-                np.column_stack((a,b))
-                array([[1, 2],
-                        [2, 3],
-                        [3, 4]])"""
-
-            start_points = np.column_stack(start_points_list)  # Начальные точки рёбер
-            end_points = np.column_stack(end_points_list)  # Конечные точки рёбер
-
-            # Объединяем начало и конец рёбер для общей проекции
-            all_points = np.vstack([start_points, end_points])  # Все точки для PCA
-
-            # Применяем PCA для проекции из 16D в 3D
-            pca = PCA(n_components=3)
-            all_points_pca = pca.fit_transform(all_points)
-
-            # Разделяем обратно на начальные и конечные точки рёбер в новом 3D-пространстве
-            start_points_pca = all_points_pca[:len(start_points)]
-            end_points_pca = all_points_pca[len(start_points):]
-
-            return start_points_pca, end_points_pca
-
-        start_points_pca, end_points_pca = segments_from_features_space_to_principal_component_space(segments)
-
-        # Создаем 3D-график
-        fig = plt.figure()
-        ax = fig.add_subplot(111, projection='3d')
-
-        # Проходим по всем сегментам и рисуем линии в 3D-пространстве PCA
-        for i in range(len(start_points_pca)):
-            x_start, y_start, z_start = start_points_pca[i]
-            x_end, y_end, z_end = end_points_pca[i]
-
-            # Рисуем ребро между начальной и конечной точкой сегмента
-            ax.plot([x_start, x_end], [y_start, y_end], [z_start, z_end], 'k-', lw=1)
-
-        # Добавляем точки для визуализации вершин
-        ax.scatter(start_points_pca[:, 0], start_points_pca[:, 1], start_points_pca[:, 2], c='r', s=50)
-        ax.scatter(end_points_pca[:, 0], end_points_pca[:, 1], end_points_pca[:, 2], c='b', s=50)
-
-        # Настраиваем оси
-        ax.set_xlabel('PCA Component 1')
-        ax.set_ylabel('PCA Component 2')
-        ax.set_zlabel('PCA Component 3')
-
-        plt.show()
-
-        # create some data with four clusters
-        X, y = make_blobs(200, centers=4, random_state=42)
-
-        # predict the labels with the MST algorithm
-        model = MSTClustering(cutoff_scale=2)
-        labels = model.fit_predict(X)
-        print(labels)
-
-        # plot the results
-        plt.scatter(X[:, 0], X[:, 1], c=labels, cmap='rainbow')
-        plt.show()

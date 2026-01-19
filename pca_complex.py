@@ -349,6 +349,106 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
         return X  # 🔑 НИЧЕГО НЕ МЕНЯЕМ
 
 
+    def plot_mst_pca(self, model, compare=False):
+        X = model.X_fit_
+        # Применяем PCA для проекции в пространство трех главных компонент
+        #pca = PCA(n_components=3)
+        #X_pca = pca.fit_transform(X)
+
+        X_pca = self.pca_.transform(X)
+
+        # Создаем 3D-график
+
+        if compare:
+            fig = plt.figure(figsize=(16, 8))
+            ax1 = fig.add_subplot(121, projection='3d')
+            ax2 = fig.add_subplot(122, projection='3d')
+
+            # fig, ax = plt.subplots(1, 2, figsize=(16, 6), projection="3d", sharex=True, sharey=True)
+
+            # for axi, full_graph, colors in zip([ax1, ax2], [True, False], ['lightblue', model.labels_]):
+
+            for axi, full_graph, colors in zip([ax1, ax2], [True, False], ['blue', model.labels_]):
+                # print(dir(model))
+
+                self.plot_mst_subgraph(model, X_pca, axi, full_graph, colors)
+
+            plt.show()
+        else:
+
+            # ig, ax = plt.figure(figsize=(16, 8), projection)
+            # ax1 = fig.add_subplot(121, projection='3d')
+            # ax2 = fig.add_subplot(122, projection='3d')
+
+            # fig, ax = plt.subplots(1, 2, figsize=(16, 6), projection="3d", sharex=True, sharey=True)
+
+            # for axi, full_graph, colors in zip([ax1, ax2], [True, False], ['lightblue', model.labels_]):
+
+            for figure, full_graph, colors in zip([1, 2], [True, False], ['blue', model.labels_]):
+                # plt.figure(figure)
+                fig = plt.figure(figsize=(16, 6))
+                ax = fig.add_subplot(111, projection='3d')
+
+                self.plot_mst_subgraph(model, X_pca, ax, full_graph, colors)
+                plt.show()
+
+
+
+    def plot_mst_subgraph(self, model, X_pca, ax, full_graph, colors):
+        # print(dir(model))
+        cmap = 'rainbow'
+
+        if full_graph == True:
+            # print(type(model.full_tree_))
+            # print(model.full_tree_)
+            tree = model.full_tree_
+            coo = tree.tocoo()
+            edges = list(zip(coo.row, coo.col))
+        else:
+            cluster_graph = model.cluster_graph_
+            coo = cluster_graph.tocoo()
+            edges = list(zip(coo.row, coo.col))
+
+        # segments = model.get_graph_segments(full_graph=full_graph)
+        # start_points_pca, end_points_pca = self.segments_from_features_space_to_principal_component_space(segments)
+        # print(segments)
+        # axi.plot(segments[0], segments[1], '-k', zorder=1, lw=1)
+        # axi.scatter(X[:, 0], X[:, 1], c=colors, cmap=cmap, zorder=2)
+        # axi.axis('tight')
+        # Для каждого сегмента рисуем линию в пространстве PCA
+        """
+        # Проходим по всем сегментам и рисуем линии в 3D-пространстве PCA
+        for i in range(len(start_points_pca)):
+            x_start, y_start, z_start = start_points_pca[i]
+            x_end, y_end, z_end = end_points_pca[i]
+
+            # Рисуем ребро между начальной и конечной точкой сегмента
+            axi.plot([x_start, x_end], [y_start, y_end], [z_start, z_end], 'k-',zorder=1, lw=1)
+        """
+
+        for i, j in edges:
+            ax.plot(
+                X_pca[[i, j], 0],
+                X_pca[[i, j], 1],
+                X_pca[[i, j], 2],
+                'k-', zorder=1, lw=1
+            )
+
+        # Рисуем точки
+        scatter = ax.scatter(X_pca[:, 0], X_pca[:, 1], X_pca[:, 2], c=colors, cmap=cmap, zorder=2)
+        # Добавляем точки для визуализации вершин
+        # ax.scatter(start_points_pca[:, 0], start_points_pca[:, 1], start_points_pca[:, 2], c='r', s=50)
+        # ax.scatter(end_points_pca[:, 0],  end_points_pca[:, 1], end_points_pca[:, 2], c='b', s=50)
+
+        ax.set_title('Full MST' if full_graph else 'Trimmed MST', size=16)
+        # Настраиваем оси
+        ax.set_xlabel('PCA Component 1')
+        ax.set_ylabel('PCA Component 2')
+        ax.set_zlabel('PCA Component 3')
+        # ax[0].set_title('Full Minimum Spanning Tree', size=16)
+        # ax[1].set_title('Trimmed Minimum Spanning Tree', size=16);
+
+
 def pca(features_set, n_components_=2):
     """ PCA
 
