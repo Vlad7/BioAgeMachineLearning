@@ -84,7 +84,7 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
 
         # Display correlations
         pd.set_option('display.max_columns', None)
-        print(biomarkers)
+        #print(biomarkers)
         print("Correlations: \n")
         for x in corrs:
             print(x)

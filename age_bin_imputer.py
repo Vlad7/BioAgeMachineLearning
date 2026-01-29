@@ -65,6 +65,7 @@ class AgeBinImputer(BaseEstimator, TransformerMixin):
 
     def _nearest_bin(self, age_bin):
         if pd.isna(age_bin):
+            # Може бути, коли вікові нижній і верхній віковий діапазони не покривають вік, тоді бін не визначається
             return None
         center = (age_bin.left + age_bin.right) / 2
         return min(
@@ -72,7 +73,12 @@ class AgeBinImputer(BaseEstimator, TransformerMixin):
             key=lambda b: abs(self.bin_centers_[b] - center)
         )
 
+    def safe_nearest(self, b):
+        nb = self._nearest_bin(b)
+        return self.bin_means_.loc[nb, self.col] if nb in self.bin_means_.index else np.nan
+
     def transform(self, X):
+        """Викликається навість при fit в pipeline"""
         df = X.copy()
 
         df["age_bin"] = pd.cut(
@@ -85,20 +91,37 @@ class AgeBinImputer(BaseEstimator, TransformerMixin):
             values = df[col]
 
             # 1️⃣ пряме мапування
-            mapped = df["age_bin"].map(self.bin_means_[col])
+            mapped = df["age_bin"].map(self.bin_means_[col])  # age_bin_i → bin_means_[col][age_bin_i]
             mapped = mapped.astype(float)
 
             # 2️⃣ nearest bin fallback
-            missing_mask = mapped.isna()
+            missing_mask = mapped.isna()    # Missing values only when ind df age_bin is nan
+                                            # or when in means not bin
+
 
             if missing_mask.any():
+                """
                 nearest_vals = df.loc[missing_mask, "age_bin"].apply(
-                    lambda b: (
+                    lambda b: ( # b — одне значення age_bin (зазвичай pd.Interval)
                         self.bin_means_.loc[self._nearest_bin(b), col]
-                        if self._nearest_bin(b) in self.bin_means_.index
+                        if self._nearest_bin(b) in self.bin_means_.index #The dataframe.index attribute in the pandas
+                                                                         # library returns the row labels of the DataFrame as a pandas.Index object.
                         else np.nan
                     )
-                )
+                )"""
+
+                self.col = col
+                dataframe = df.loc[missing_mask, "age_bin"]
+
+                nearest_vals = []
+
+                for _, row in dataframe.items():
+                    val = self.safe_nearest(row)
+                    nearest_vals.append(val)
+
+                nearest_vals = np.array(nearest_vals)
+                #nearest_vals = df.loc[missing_mask, "age_bin"].apply(self.safe_nearest)
+
                 mapped.loc[missing_mask] = nearest_vals
 
 

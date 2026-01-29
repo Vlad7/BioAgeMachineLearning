@@ -46,6 +46,8 @@ class ClusteringType(e.Enum):
     k_means = 1
     c_means = 2
     mst = 3
+    agglomerative = 4
+
 
 
 
@@ -70,6 +72,7 @@ from scipy.sparse.csgraph import minimum_spanning_tree
 import networkx as nx
 import networkx as nx
 from scipy.spatial.distance import pdist, squareform
+import t_sne as tsne
 
 class BaseClusterBiologicalAgeEstimator:
 
@@ -934,7 +937,7 @@ class CMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
 
 
 
-class MSTClusterBiologicalAgeEstimator:
+class MSTClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
     def __init__(self, k_edges=1):
         """
         k_edges:
@@ -963,7 +966,7 @@ class MSTClusterBiologicalAgeEstimator:
     def fit(self, tree, cluster_graph, labels, X, ages):
 
         #comp = labels == labels[patient_idx]
-        print(cluster_graph)
+        #print(cluster_graph)
         #for i, j, w in cluster_graph:
         #    print("({0}, {1}): {2}".format(i,j,w))
         self.X = np.asarray(X)
@@ -974,12 +977,12 @@ class MSTClusterBiologicalAgeEstimator:
         #mst_sparse = minimum_spanning_tree(dist_matrix)
         self.mst_graph = nx.from_scipy_sparse_array(tree)
         self.cluster_graph = nx.from_scipy_sparse_array(cluster_graph)
-        print(self.mst_graph)
+        #print(self.mst_graph)
         #print(self.cluster_graph)
         # 2️⃣ якорь (минимальный возраст)
-
-        self.roots = {}
         self.labels = labels
+        self.roots = {}
+
         self.subgraphs = defaultdict(nx.Graph)
         coo = cluster_graph.tocoo()
         edges = list(zip(coo.row, coo.col))
@@ -987,15 +990,23 @@ class MSTClusterBiologicalAgeEstimator:
             v1 = edge[0]
             v2 = edge[1]
             edge_cluster = labels[v1]
-            subgraphs[edge_cluster].add_edge(v1, v2, weight=np.linalg.norm(self.X[v1] - self.X[v2]))
+            self.subgraphs[edge_cluster].add_edge(v1, v2, weight=np.linalg.norm(self.X[v1] - self.X[v2])) #Зробити weight більш універсальним
 
 
-        subgraphs_keys = subgraphs.keys()
+        subgraphs_keys = self.subgraphs.keys()
         simple_vertexes_clusters = set(labels) - set(subgraphs_keys)
 
         for cluster in simple_vertexes_clusters:
-            vertex_index = np.where(labels == cluster)[0][0]
-            subgraphs[cluster].add_node(vertex_index)
+            vertex_indices = np.where(labels == cluster)[0]
+            G_sub=self.subgraphs[cluster]
+
+            if len(vertex_indices) == 1:
+                v = int(vertex_indices[0])
+                G_sub.add_node(v)
+            else:
+                raise RuntimeError(
+                    f"Cluster {cluster} is marked as simple but has {len(vertex_indices)} vertices"
+                )
 
         # For every cluster find root with minimum age
         for label in set(labels):
@@ -1006,49 +1017,50 @@ class MSTClusterBiologicalAgeEstimator:
 
         pass
         pass
+        # Тут продовжити.
+        self.geodesic_clusters = {}
 
-        self.geodesic_dict = {}
-        #g_vals = {}
-        #a_vals = {}
+        g_vals = {}
+        a_vals = {}
 
         self.geo_min_clusters = {}
         self.geo_max_clusters = {}
         self.age_min_clusters = {}
         self.age_max_clusters = {}
 
-        for cluster in subgraphs.keys():
+        for cluster in self.subgraphs.keys():
 
             # 3️⃣ геодезические расстояния
-            self.geodesic_dict[cluster]  = nx.single_source_dijkstra_path_length(
-                subgraphs[cluster], self.roots[cluster], weight="weight"
+            self.geodesic_clusters[cluster] = nx.single_source_dijkstra_path_length(
+                self.subgraphs[cluster], self.roots[cluster], weight="weight"
             )
 
             # 4️⃣ нормализация геодезики → возраст
-            g_vals[cluster] = np.array(list(self.geodesic_dict[cluster].values()))
-            a_vals[cluster] = self.ages[list(self.geodesic_dict[cluster].keys())]
+            g_vals[cluster] = np.array(list(self.geodesic_clusters[cluster].values()))
+            a_vals[cluster] = self.ages[list(self.geodesic_clusters[cluster].keys())]
 
             self.geo_min_clusters[cluster] = g_vals[cluster].min()
             self.geo_max_clusters[cluster] = g_vals[cluster].max()
             self.age_min_clusters[cluster] = a_vals[cluster].min()
-            self.age_max_clusters[cluster] = a_vals[cluster].min()
-
-
-
+            self.age_max_clusters[cluster] = a_vals[cluster].max()
 
             #self.geo_min, self.geo_max = g_vals.min(), g_vals.max()
             #self.age_min, self.age_max = a_vals.min(), a_vals.max()
 
+
+        pass
+        pass
         return self
 
-    def _geo_to_age(self, g):
+    def _geo_to_age(self, g, cluster):
         """Интерполяция возраста"""
-        if self.geo_max == self.geo_min:
-            return float(self.age_min)
-        return self.age_min + (g - self.geo_min) * (
-                (self.age_max - self.age_min) / (self.geo_max - self.geo_min)
+        if self.geo_max_clusters[cluster] == self.geo_min_clusters[cluster]:
+            return float(self.age_min_clusters[cluster])
+        return self.age_min_clusters[cluster] + (g - self.geo_min_clusters[cluster]) * (
+                (self.age_max_clusters[cluster] - self.age_min_clusters[cluster]) / (self.geo_max_clusters[cluster] - self.geo_min_clusters[cluster])
         )
 
-    def project_point_to_segment(x, a, b):
+    def project_point_to_segment(self, x, a, b):
         """
         Проекция точки x на отрезок [a, b]
 
@@ -1075,36 +1087,68 @@ class MSTClusterBiologicalAgeEstimator:
 
     def _nearest_edges(self, x):
         """Поиск ближайших рёбер"""
-        edges = []
+        edges_and_nodes = []
 
         for label in list(set(self.labels)):
-            for i, j in self.subgraphs[label].edges():
-                a = self.X[i]
-                b = self.X[j]
-                proj, t, dist = self.project_point_to_segment(x, a, b)
-                #dist = np.linalg.norm(x - proj)
-                edges.append((dist, i, j, t))
+            edges_nodes = []
 
-        edges.sort(key=lambda e: e[0])  #The Python code edges.sort(key=lambda e: e[0]) sorts the list named edges
+            # Перебір ребер серед підграфу
+            for i, j in self.subgraphs[label].edges():
+                a = self.X[i]   # Перша вершина ребра
+                b = self.X[j]   # Друга вершина ребра
+                proj, t, dist = self.project_point_to_segment(x, a, b) #Проекція точки x на ab, t та відстань від
+                                                                       #проекції до точки x
+
+                edges_and_nodes.append((dist, i, j, t, label))
+                edges_nodes.append(i)   #Додати першу вершину ребра до списку вершин ребер
+                edges_nodes.append(j)   #Додати другу вершину ребра до списку вершин ребер
+
+            edges_nodes_set = set(edges_nodes)  #Множина вершин ребер підграфа заданого кластера
+            all_nodes = set(self.subgraphs[label].nodes())  # Множина всіх вершин підграфа заданого кластера
+            single_nodes = all_nodes - edges_nodes_set #Вершини без ребер
+
+            #Перебір одиночних вершин
+            for i in list(single_nodes):
+                a = self.X[i]
+                b = self.X[i]
+                proj, t, dist = self.project_point_to_segment(x, a, b) # В даному випадку проекція - точка a, t = 0
+
+                edges_and_nodes.append((dist, i, i, t, label)) #Додавання ребра з одної точки
+
+
+        edges_and_nodes.sort(key=lambda e: e[0])  #The Python code edges.sort(key=lambda e: e[0]) sorts the list named edges
                                         # in-place, using the first element of each item as the sorting key.
-        return edges[:self.k_edges]
+        return edges_and_nodes[:self.k_edges]
 
     def predict(self, X_test):
         X_test = np.asarray(X_test)
         preds = []
 
         for x in X_test:
-            geo_candidates = []
- 
-            for _, i, j, t in self._nearest_edges(x):
-                g_i = self.geodesic_[i]
+            #geo_candidates = []
+            geo_candidates = {}
+            for _, i, j, t, label in self._nearest_edges(x):
+                g_i = self.geodesic_clusters[label][i]
                 edge_len = np.linalg.norm(self.X[j] - self.X[i])
                 g_x = g_i + t * edge_len
-                geo_candidates.append(g_x)
+                geo_candidates[label] = g_x
 
-            # медиана — устойчива
-            g_final = np.median(geo_candidates)
-            preds.append(self._geo_to_age(g_final))
+
+
+            # values и keys отдельно
+            labels = np.array(list(geo_candidates.keys()))
+            values = np.array(list(geo_candidates.values()))
+
+            # 1️⃣ медиана по значениям
+            g_final = np.median(values)
+
+            # 2️⃣ индекс значения, ближайшего к медиане
+            idx = np.argmin(np.abs(values - g_final))
+
+            # 3️⃣ соответствующий ключ
+            label_median = labels[idx]
+
+            preds.append(self._geo_to_age(g_final, label_median))
 
         return np.array(preds)
 
@@ -1172,6 +1216,7 @@ def pipeline_cycle(number_of_high_correlation_features, X_train_with_ages, X_tes
             ("scaler", StandardScaler()),
             ("cluster", ca.KMeansClusterer(n_clusters=num_clusters, random_state=42))
             # ("cluster", KMeans(n_clusters=3, random_state=42))
+
         ])
 
         # 1️⃣ обучаем pipeline
@@ -1242,12 +1287,14 @@ def pipeline_cycle(number_of_high_correlation_features, X_train_with_ages, X_tes
 
         # 4️⃣ PCA (ТОЛЬКО для визуализации) #######################################################
     title = f"Train data (PCA, 3D)"
-    pca_visualizer = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
+    #pca_visualizer = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
+    pca_visualizer = tsne.TSNEVisualizer(n_components=3, plot_every_n_folds=1)
 
     pca_visualizer.fit(X_train_transformed)
     pca_visualizer.plot_pca(X_train_transformed, y=None, title=title, gradient=False)
 
-    pca_visualizer2 = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
+    pca_visualizer2 = tsne.TSNEVisualizer(n_components=3, plot_every_n_folds=1)
+    #pca_visualizer2 = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
     pca_visualizer2.fit(X_train_transformed)
 
 
@@ -1445,16 +1492,25 @@ def pipeline_cycle_cmeans(pipeline, X_train_with_ages, X_test_with_ages, validat
 
     return r2, mae, mse, corr, predictions
 
-def pipeline_cycle_mst(pipeline, X_train_with_ages, X_test_with_ages, validation):
+def pipeline_cycle_mst(pipeline, X_train_with_ages, X_test_with_ages, validation, counter):
     # 1️⃣ обучаем pipeline
-    pipeline.fit(X_train_with_ages)
+    #pipeline.fit(X_train_with_ages) #
 
     # 2️⃣ transform train (без cluster)
-    X_train_transformed = pipeline[:-1].transform(X_train_with_ages)
+    #X_train_transformed = pipeline[:-1].transform(X_train_with_ages)
 
     # labels = pipeline["cluster"].predict(X_train_transformed)
 
-    clusterer = pipeline.named_steps["cluster"]
+    #clusterer = pipeline.named_steps["cluster"]
+
+    # Так правильно.
+    preprocess = pipeline[:-1]
+    clusterer = pipeline[-1]
+
+    preprocess.fit(X_train_with_ages)
+    X_train_transformed = preprocess.transform(X_train_with_ages)
+    #!!!!
+    clusterer.fit(X_train_transformed)
     # 3️⃣ labels train
 
     #centers = clusterer.cluster_centers_
@@ -1468,14 +1524,16 @@ def pipeline_cycle_mst(pipeline, X_train_with_ages, X_test_with_ages, validation
         pass
     """
 
+
     # 4️⃣ PCA (ТОЛЬКО для визуализации) #######################################################
     title = f"Train data (PCA, 3D)"
-    pca_visualizer = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
+    #pca_visualizer = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
+    pca_visualizer = tsne.TSNEVisualizer(n_components=3, plot_every_n_folds=1)
 
     pca_visualizer.fit(clusterer.model_.X_fit_)
     pca_visualizer.plot_pca(clusterer.model_.X_fit_, title=title)
 
-    pca_visualizer2 = pc.PCAVisualizer(n_components=3, plot_every_n_folds=1)
+    pca_visualizer2 = tsne.TSNEVisualizer(n_components=3, plot_every_n_folds=1)
     pca_visualizer2.fit(clusterer.model_.X_fit_)
 
     pca_visualizer2.plot_mst_pca(clusterer.model_)
@@ -1483,6 +1541,7 @@ def pipeline_cycle_mst(pipeline, X_train_with_ages, X_test_with_ages, validation
 
     ##########################################################################################
 
+    #!!!
     MSTCBAEstimator = MSTClusterBiologicalAgeEstimator(k_edges=1)
 
     # train_age
@@ -1494,13 +1553,14 @@ def pipeline_cycle_mst(pipeline, X_train_with_ages, X_test_with_ages, validation
 
 
 
+    #!!!
     MSTCBAEstimator.fit(clusterer.tree, clusterer.cluster_graph, clusterer.labels_, X_train_transformed, age_train)
+    #!!!
+    predictions = MSTCBAEstimator.predict(X_test_transformed)
+    #!!!
+    r2, mae, mse, corr = MSTCBAEstimator.evaluate_on_test(predictions, age_test)
 
-    u_handle = CMeansCBAEstimator.membership_from_distances(X_test_transformed, centers=centers)
-    test_labels = clusterer.predict(X_test_transformed)
-    test_membership = clusterer.membership_matrix_
-    predictions = CMeansCBAEstimator.predict(test_membership)
-    r2, mae, mse, corr = CMeansCBAEstimator.evaluate_on_test(predictions, age_test)
+
     pass
 
     # KMeansCBAEstimator.fit(age_train, labels)
@@ -1556,12 +1616,13 @@ def pipeline_cycle_mst(pipeline, X_train_with_ages, X_test_with_ages, validation
     print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
     """
 
+    #!!!
     return r2, mae, mse, corr, predictions
 
 
 if __name__ == '__main__':
 
-    provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age = cs.case_2()
+    provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age = cs.case_3()
     """
     import matplotlib.pyplot as plt
 
@@ -1595,7 +1656,7 @@ if __name__ == '__main__':
     #dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=8, imputing_method=di.ImputingMethod.mean)
     #fe.create_filled(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=6, imputing_method=di.ImputingMethod.mean)
 
-    valid = ds.Validation.simple
+    valid = ds.Validation.cross_validation
     #splitter = ds.DatasetSplitter(validation=valid)
     #folds = splitter.split(dataframe, RANDOM_STATE=42, bin_left_bound=15, bin_right_bound=95)
 
@@ -1647,8 +1708,10 @@ if __name__ == '__main__':
         ("age_keeper", ak.AgeKeeper(age_col="age")),
         ("scaler", StandardScaler()),
         ("cluster", ca.CMeansClusterer(n_clusters=3, m=2.0, error = 0.005, maxiter = 1000, random_state=42))
-        # ("cluster", KMeans(n_clusters=3, random_state=42))
+
     ])
+
+
 
     pipeline_mst = Pipeline(steps=[
         ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="pearson")),
@@ -1660,15 +1723,13 @@ if __name__ == '__main__':
         )),
         ("age_keeper", ak.AgeKeeper(age_col="age")),
         ("scaler", StandardScaler()),
-        ("cluster", ca.MSTClusterer(cutoff_scale=1, approximate=False))
+        ("cluster", ca.MSTClusterer(cutoff_scale=0.5, approximate=False))
         # ("cluster", KMeans(n_clusters=3, random_state=42))
     ])
 
-    """pipeline = Pipeline([
-    ("scaler", StandardScaler()),
-    ("cluster", CMeansClusterer(n_clusters=3, m=3.0))
-    ])
 
+
+    """
     pipeline.fit(X_train)
     
     clusterer = pipeline.named_steps["cluster"]
@@ -1712,6 +1773,8 @@ if __name__ == '__main__':
         correlations = []
         r2_scores_list = []
 
+        counter = 0
+
         for fold_idx, (train_idx, test_idx) in enumerate(
                 cv.split(dataframe, y=dataframe["age"])
         ):
@@ -1722,19 +1785,31 @@ if __name__ == '__main__':
                 r2, mae, mse, corr, preds =  pipeline_cycle(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, valid)
             elif cluster_type == ClusteringType.c_means:
                 r2, mae, mse, corr, preds =  pipeline_cycle_cmeans(pipeline_c_means, X_train_with_ages, X_test_with_ages, valid)
-
+            elif cluster_type == ClusteringType.mst:
+                #!!!
+                r2, mae, mse, corr, preds = pipeline_cycle_mst(pipeline_mst, X_train_with_ages, X_test_with_ages,
+                #!!!
+                valid, counter)
+                pass
+                #pipeline_cycle_mst(pipeline_mst, X_train_with_ages, X_test_with_ages,
+                #                                                  valid, counter)
+            counter+=1
             # 4. оценка
 
+            #!!!
             preds = np.array(preds)
 
 
 
+            #!!!
             maes.append(mae)
 
             # corr = np.corrcoef(preds, y_test)[0, 1]
+            #!!!
             correlations.append(corr)
 
             # r2 = r2_score(y_test, preds)
+            #!!!
             r2_scores_list.append(r2)
 
         print("MAE по фолдам:", maes)
