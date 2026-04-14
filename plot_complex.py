@@ -84,7 +84,24 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
 
         language = "ukrainian" #english
 
+        # 5️⃣ 3D plot
+        # fig = plt.figure(figsize=(7, 6))
+        # ax = fig.add_subplot(111, projection="3d")
 
+        # scatter = ax.scatter(
+        #    X_pca[:, 0],
+        #    X_pca[:, 1],
+        #    X_pca[:, 2],
+        #    c=train_labels,
+        #    cmap="tab10",
+        #    s=15,
+        #    alpha=0.8
+        # )
+
+        # ax.set_title(f"Fold {fold_idx + 1}: Train data (PCA, 3D)")
+        # ax.set_xlabel("PC1")
+        # ax.set_ylabel("PC2")
+        # ax.set_zlabel("PC3")
 
         # рисуем ТОЛЬКО train
         if self._fold_counter % self.plot_every_n_folds == 0:
@@ -190,6 +207,8 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
             #    colors.append(wc.rgb_to_hex((int(255 * class_ / len (targets)), int(255 * class_ / len (targets)), int(255 * class_ / len (targets)))))
             """
             print(targets)
+
+
 
 
 
