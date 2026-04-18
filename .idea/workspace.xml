@@ -5,16 +5,29 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="2e56020f-939b-4fa1-8d2c-5aea2b22e9ea" name="Changes" comment="Before refactoring ClusterAnalysis.py">
-      <change afterPath="$PROJECT_DIR$/DataStructures/test.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/t_sne.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/GClustering.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/GClustering.iml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.ipynb_checkpoints/HClustering-checkpoint.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/.ipynb_checkpoints/HClustering-checkpoint.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/DataStructures/test_id.py" beforeDir="false" afterPath="$PROJECT_DIR$/DataStructures/test_id.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/age_bin_imputer.py" beforeDir="false" afterPath="$PROJECT_DIR$/age_bin_imputer.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cases.py" beforeDir="false" afterPath="$PROJECT_DIR$/cases.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cluster_analysis.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_analysis.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/cluster_biological_age_estimator.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_biological_age_estimator.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/correlation_selector.py" beforeDir="false" afterPath="$PROJECT_DIR$/correlation_selector.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Документація/AgeBinImputer (3).docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/AgeBinImputer (3).docx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dataset_splitter.py" beforeDir="false" afterPath="$PROJECT_DIR$/dataset_splitter.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/features.py" beforeDir="false" afterPath="$PROJECT_DIR$/features.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/fill_empty.py" beforeDir="false" afterPath="$PROJECT_DIR$/fill_empty.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/plot_complex.py" beforeDir="false" afterPath="$PROJECT_DIR$/plot_complex.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/preprocessor.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/t_sne.py" beforeDir="false" afterPath="$PROJECT_DIR$/t_sne.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/~$інка біологічного віку.docx" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/Документація/CLUSTER ANALYSIS FOR HUMAN BIOLOGICAL AGE ESTIMATION.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/CLUSTER ANALYSIS FOR HUMAN BIOLOGICAL AGE ESTIMATION.docx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Документація/Minimal Span Tree clustering bio age.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/Minimal Span Tree clustering bio age.docx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Документація/Minimal spanning tree.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/Minimal spanning tree.docx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Документація/README.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/README.docx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Документація/~$USTER ANALYSIS FOR HUMAN BIOLOGICAL AGE ESTIMATION.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/~$USTER ANALYSIS FOR HUMAN BIOLOGICAL AGE ESTIMATION.docx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Документація/Кореляція.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/Кореляція.docx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Документація/Опис алгоритму k-means та c-means.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/Опис алгоритму k-means та c-means.docx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Документація/Оцінка біологічного віку.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/Оцінка біологічного віку.docx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -86,6 +99,8 @@
     &quot;Python.queue.executor&quot;: &quot;Run&quot;,
     &quot;Python.stack.executor&quot;: &quot;Run&quot;,
     &quot;Python.test.executor&quot;: &quot;Run&quot;,
+    &quot;Python.test_id.executor&quot;: &quot;Run&quot;,
+    &quot;Python.test_print.executor&quot;: &quot;Debug&quot;,
     &quot;Python.tests.executor&quot;: &quot;Run&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;git-widget-placeholder&quot;: &quot;old__school&quot;,
@@ -109,7 +124,7 @@
         <env name="PYTHONUNBUFFERED" value="1" />
       </envs>
       <option name="SDK_HOME" value="" />
-      <option name="SDK_NAME" value="Python 3.12" />
+      <option name="SDK_NAME" value="Python 3.1" />
       <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
@@ -146,50 +161,6 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
-    <configuration name="queue" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
-      <module name="GClustering" />
-      <option name="ENV_FILES" value="" />
-      <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="PARENT_ENVS" value="true" />
-      <envs>
-        <env name="PYTHONUNBUFFERED" value="1" />
-      </envs>
-      <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
-      <option name="IS_MODULE_SDK" value="true" />
-      <option name="ADD_CONTENT_ROOTS" value="true" />
-      <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="G:\Мій диск\Аспірантура\Наукова робота\МАТЕРІАЛИ ДЛЯ ДИСЕРТАЦІЇ\Кластеризація\Cluster analysis\GClustering\DataStructures\queue.py" />
-      <option name="PARAMETERS" value="" />
-      <option name="SHOW_COMMAND_LINE" value="false" />
-      <option name="EMULATE_TERMINAL" value="false" />
-      <option name="MODULE_MODE" value="false" />
-      <option name="REDIRECT_INPUT" value="false" />
-      <option name="INPUT_FILE" value="" />
-      <method v="2" />
-    </configuration>
-    <configuration name="stack" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
-      <module name="GClustering" />
-      <option name="ENV_FILES" value="" />
-      <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="PARENT_ENVS" value="true" />
-      <envs>
-        <env name="PYTHONUNBUFFERED" value="1" />
-      </envs>
-      <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
-      <option name="IS_MODULE_SDK" value="true" />
-      <option name="ADD_CONTENT_ROOTS" value="true" />
-      <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="G:\Мій диск\Аспірантура\Наукова робота\МАТЕРІАЛИ ДЛЯ ДИСЕРТАЦІЇ\Кластеризація\Cluster analysis\GClustering\DataStructures\stack.py" />
-      <option name="PARAMETERS" value="" />
-      <option name="SHOW_COMMAND_LINE" value="false" />
-      <option name="EMULATE_TERMINAL" value="false" />
-      <option name="MODULE_MODE" value="false" />
-      <option name="REDIRECT_INPUT" value="false" />
-      <option name="INPUT_FILE" value="" />
-      <method v="2" />
-    </configuration>
     <configuration name="test" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="GClustering" />
       <option name="ENV_FILES" value="" />
@@ -199,7 +170,6 @@
         <env name="PYTHONUNBUFFERED" value="1" />
       </envs>
       <option name="SDK_HOME" value="" />
-      <option name="SDK_NAME" value="Python 3.12" />
       <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/DataStructures" />
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
@@ -213,27 +183,71 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
+    <configuration name="test_id" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="GClustering" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/DataStructures" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/DataStructures/test_id.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="test_print" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="GClustering" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/DataStructures" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/DataStructures/test_print.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
     <list>
-      <item itemvalue="Python.test" />
       <item itemvalue="Python.cluster_biological_age_estimator" />
       <item itemvalue="Python.queue (1)" />
-      <item itemvalue="Python.queue" />
-      <item itemvalue="Python.stack" />
+      <item itemvalue="Python.test" />
+      <item itemvalue="Python.test_id" />
+      <item itemvalue="Python.test_print" />
     </list>
     <recent_temporary>
       <list>
         <item itemvalue="Python.cluster_biological_age_estimator" />
+        <item itemvalue="Python.test_print" />
+        <item itemvalue="Python.test_id" />
         <item itemvalue="Python.test" />
         <item itemvalue="Python.queue (1)" />
-        <item itemvalue="Python.queue" />
-        <item itemvalue="Python.stack" />
       </list>
     </recent_temporary>
   </component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-python-sdk-98f27166c754-ba05f1cad1b1-com.jetbrains.pycharm.community.sharedIndexes.bundled-PC-242.21829.153" />
+        <option value="bundled-python-sdk-fb887030ada0-aa17d162503b-com.jetbrains.pycharm.community.sharedIndexes.bundled-PC-243.21565.199" />
       </set>
     </attachedChunks>
   </component>
@@ -366,61 +380,87 @@
           <option name="timeStamp" value="18" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/pca_complex.py</url>
-          <line>484</line>
-          <option name="timeStamp" value="41" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>162</line>
+          <line>179</line>
           <option name="timeStamp" value="57" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>136</line>
+          <line>153</line>
           <option name="timeStamp" value="58" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/fill_empty.py</url>
-          <line>240</line>
+          <line>260</line>
           <option name="timeStamp" value="75" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/dataset_splitter.py</url>
-          <line>515</line>
+          <line>521</line>
           <option name="timeStamp" value="87" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>918</line>
+          <line>919</line>
           <option name="timeStamp" value="97" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_analysis.py</url>
-          <line>298</line>
+          <line>300</line>
           <option name="timeStamp" value="105" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1444</line>
+          <line>1487</line>
           <option name="timeStamp" value="107" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <condition expression="counter == 2" language="Python" />
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1546</line>
+          <line>1562</line>
           <option name="timeStamp" value="126" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <condition expression="counter == 2" language="Python" />
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1506</line>
+          <line>1521</line>
           <option name="timeStamp" value="127" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/DataStructures/test_print.py</url>
+          <line>1</line>
+          <option name="timeStamp" value="130" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1000</line>
-          <option name="timeStamp" value="129" />
+          <line>1431</line>
+          <option name="timeStamp" value="132" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
+          <line>1285</line>
+          <option name="timeStamp" value="134" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
+          <line>1824</line>
+          <option name="timeStamp" value="149" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/plot_complex.py</url>
+          <line>571</line>
+          <option name="timeStamp" value="150" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <condition expression="len(colors)&gt;4" language="Python" />
+          <url>file://$PROJECT_DIR$/plot_complex.py</url>
+          <line>594</line>
+          <option name="timeStamp" value="151" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
+          <line>2331</line>
+          <option name="timeStamp" value="153" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

@@ -65,7 +65,7 @@ class TSNEVisualizer(BaseEstimator, TransformerMixin):
         return X  # 🔑 НИЧЕГО НЕ МЕНЯЕМ
     """
 
-    def plot_pca(self, X, y=None, title="3 component PCA", membership_matrix=None, centers=None, show_indexes=False,
+    def plot_tsne(self, X, y=None, title="3 component PCA", membership_matrix=None, centers=None, show_indexes=False,
                  gradient=True):
         """ Plot clustered data in the space of principal components. Correctly works for 3 components!
 
@@ -98,15 +98,21 @@ class TSNEVisualizer(BaseEstimator, TransformerMixin):
 
         print("t-sne divergence (1st, " + ', '.join(sufixes) + "): ", divergence)
 
-        language = "ukrainian"  # english
+        language = "english"  # english  ukrainian
 
         # рисуем ТОЛЬКО train
         if self._fold_counter % self.plot_every_n_folds == 0:
 
-            # Create data with principal components
-            tsneDF = pd.DataFrame(data=X_tsne,
-                                       columns=['t-SNE 1', 't-SNE 2',
-                                                't-SNE 3'])
+            if self.n_components == 3:
+                # Create data with principal components
+                tsneDF = pd.DataFrame(data=X_tsne,
+                                      columns=['t-SNE 1', 't-SNE 2',
+                                               't-SNE 3'])
+
+            elif self.n_components == 2:
+                # Create data with principal components
+                tsneDF = pd.DataFrame(data=X_tsne,
+                                      columns=['t-SNE 1', 't-SNE 2'])
 
             # Установить параметр для вывода всех строк
             pd.set_option('display.max_rows', None)
@@ -119,7 +125,10 @@ class TSNEVisualizer(BaseEstimator, TransformerMixin):
             if language == "english":
                 ax.set_xlabel('t-SNE 1', fontsize=15)
                 ax.set_ylabel('t-SNE 2', fontsize=15)
-                ax.set_zlabel('t-SNE 3', fontsize=15)
+
+                if self.n_components == 3:
+                    ax.set_zlabel('t-SNE 3', fontsize=15)
+
                 ax.set_title(title, fontsize=20)
 
             elif language == "ukrainian":
@@ -174,8 +183,8 @@ class TSNEVisualizer(BaseEstimator, TransformerMixin):
             """
 
             # Взять из палитры len(targets) цветов.
-            base_colors = np.array(plt.get_cmap('tab10', len(targets)).colors)  # Используем палитру 'tab10'
-            # Берёт цветовую карту 'tab10' — это стандартная палитра из 10 ярких цветов.
+            base_colors = np.array(plt.get_cmap('tab20', len(targets)).colors)  # Используем палитру 'tab10'
+            # Берёт цветовую карту 'tab20' — это стандартная палитра из 20 ярких цветов.
             #
             # Второй аргумент (len(targets)) говорит Matplotlib:
             # «Мне нужно ровно столько цветов, сколько у меня кластеров/классов».
@@ -310,7 +319,7 @@ class TSNEVisualizer(BaseEstimator, TransformerMixin):
             if len(targets) > 1:
                 # Легенда по базовым кластерам
                 legend_elements = [
-                    Line2D([0], [0], marker='o', color='w', label=f'Кластер {i + 1}',
+                    Line2D([0], [0], marker='o', color='w', label=f'Cluster {i + 1}',
                            markerfacecolor=base_colors[i], markersize=8)
                     for i in range(len(targets))
                 ]

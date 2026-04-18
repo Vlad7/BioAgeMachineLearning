@@ -9,6 +9,7 @@ import fold as f
 class Validation(e.Enum):
     simple = 1
     cross_validation = 2
+    both = 3
 
 class DatasetSplitter:
 
@@ -434,6 +435,11 @@ class StratifiedSplitter(DatasetSplitter):
 
         train_ages = train_ages.sort_index()
         test_ages = test_ages.sort_index()
+
+        train_data.reset_index(drop=True, inplace=True)
+        test_data.reset_index(drop=True, inplace=True)
+        train_ages.reset_index(drop=True, inplace=True)
+        test_ages.reset_index(drop=True, inplace=True)
 
         print("Training data:")
         print(train_data)

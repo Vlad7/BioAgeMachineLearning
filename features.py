@@ -35,14 +35,18 @@ gerontology_biochemistry_new_additionally=['Alkaline phosphatase',
 gerontology_bones_all=['BMI',
                     'FRAX-all',
                     'FRAX-hip',
-                    'Lumbar spine BMD',
-                    'Right femoral neck BMD',
-                    'Left femoral neck BMD',
-                    'BMD of right proximal part of the femor',
-                    'BMD of left proximal part of the femor',
-                    'Radius 33% BMD',
+                    'Lumbar spine BMD',    #'LS BMD'
+                    'Right femoral neck BMD', #'RFN BMD'
+                    'Left femoral neck BMD', #'LFN BMD'
+                    'BMD of right proximal part of the femor', #'BMD of RPPF'
+                    'BMD of left proximal part of the femor', #'BMD of LPPF'
+                    'Radius 33% BMD', #'R 33% BMD'
                     'TBS'
 ]
+
+
+
+print('Data was imported')
 
 gerontology_bones_hight_correlation_with_age = ["Frax-all", "FRAX-hip"]
 

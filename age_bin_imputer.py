@@ -78,7 +78,7 @@ class AgeBinImputer(BaseEstimator, TransformerMixin):
         return self.bin_means_.loc[nb, self.col] if nb in self.bin_means_.index else np.nan
 
     def transform(self, X):
-        """Викликається навість при fit в pipeline"""
+        """Викликається навіть при fit в pipeline"""
         df = X.copy()
 
         df["age_bin"] = pd.cut(

@@ -8,8 +8,12 @@ import features_determinator as fd
 from enum import Enum
 import os
 import matplotlib.pyplot as plt
-import pca_complex as pl
+from scipy.stats import shapiro
 import dataset_splitter as ds
+import scipy.stats as stats
+import matplotlib.pyplot as plt
+from scipy.stats import shapiro
+import matplotlib.pyplot as plt
 
 class TitleStatus(Enum):
     before = 1
@@ -105,6 +109,7 @@ def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_low
         Sort dataset by age
     """
 
+
     dataframe = dataframe.dropna(subset=['age'])  # Remove rows, where age is missing value corner
 
     ############################# REPLACE 0 by NaN in columns ##############################
@@ -137,10 +142,13 @@ def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_low
     dataframe = dataframe.drop(dataframe[dataframe['age'] < age_lower].index)  # Remove lower selected age
     dataframe = dataframe.drop(dataframe[dataframe['age'] > age_upper].index)  # Remove upper selected age
 
+
     dataframe = dataframe.dropna(subset=features, thresh=biomarkers_treshold)  #  Используется в pandas для удаления строк из DataFrame,
     #  которые имеют меньше заполненных  (не NaN) значений,
     #  чем указанное пороговое значение (thresh=6).
     # у рядку дозволяється максимум 2 пропуски, бо 8 – 2 = 6
+    print("ROWS: {0}".format(dataframe.shape[0]))
+
 
     dataframe = dataframe.sort_values(by='age')
 
@@ -175,9 +183,10 @@ def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_low
 
     y_ticks = np.arange(min_y, max_y + 1, 5)
     plt.yticks(y_ticks)
-    plt.title("Гістограма розподілу віку")
-    plt.xlabel("Вік")
-    plt.ylabel("Кількість людей")
+    #plt.title("Гістограма розподілу віку")
+    plt.title("Age distribution histogram")
+    plt.xlabel("Age")
+    plt.ylabel("Number of people")
     # щоб тики не накладалися (якщо років багато)
     plt.xticks(rotation=90)
     plt.grid()
@@ -194,8 +203,19 @@ def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_low
             col_max = dataframe[col].dropna().max()
             print(f"{col}: {col_min} – {col_max}")
 
-    dataframe.reset_index(drop=True, inplace=True)
+    print("Mean and std: \n")
+    for col in dataframe.columns:
+        if dataframe[col].dtype != 'object':
+            col_mean = dataframe[col].dropna().mean()
+            col_std = dataframe[col].dropna().std()
+            print(f"{col}: mean: {round(col_mean, 3)}; std: {round(col_std,3)}")
 
+
+
+
+
+
+    dataframe.reset_index(drop=True, inplace=True)
     return dataframe
 
 def describe_missing(df):

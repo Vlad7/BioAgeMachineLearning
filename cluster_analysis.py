@@ -1,4 +1,5 @@
 from jmespath.ast import projection
+from networkx.classes import edges
 from sklearn.cluster import KMeans
 import numpy as np
 import matplotlib.pyplot as plt
@@ -7,7 +8,8 @@ import skfuzzy as fuzz
 from sklearn.base import BaseEstimator, ClusterMixin
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
-
+import networkx as nx
+from collections import defaultdict
 
 class KMeansClusterer(BaseEstimator, ClusterMixin):
     def __init__(self, n_clusters=3, random_state=None):
@@ -153,7 +155,7 @@ class CMeansClusterer(BaseEstimator, ClusterMixin):
         # data = np.random.rand(100, 2)  # Данные
         # data = list(zip(x, y))
 
-        print(X)
+        #print(X)
 
         data = np.array(X)
 
@@ -164,7 +166,7 @@ class CMeansClusterer(BaseEstimator, ClusterMixin):
         # Initializing centers matrix by k-means++ method
         centers = self.initialize_centers_kmeans_pp(data, self.n_clusters, self.random_state)
 
-        print(centers)
+        #print(centers)
 
         # Начальная матрица приналежности
         membership_matrix = self.calculate_initial_membership_matrix(data, centers, self.m)
@@ -205,7 +207,7 @@ class CMeansClusterer(BaseEstimator, ClusterMixin):
         # data = np.random.rand(100, 2)  # Данные
         # data = list(zip(x, y))
 
-        print(X)
+        #print(X)
 
         data = np.array(X)
 
@@ -219,6 +221,7 @@ class CMeansClusterer(BaseEstimator, ClusterMixin):
 
         # C-means clustering
         # m - fuzziness parameter
+        # Check this!
         u, u0, d, jm, p, fpc = fuzz.cluster.cmeans_predict(
             np.transpose(data), cntr_trained=self.cluster_centers_, m=self.m, error=self.error, maxiter=self.maxiter,
             init=membership_matrix, metric='euclidean')
@@ -243,12 +246,13 @@ class CMeansClusterer(BaseEstimator, ClusterMixin):
 
 
 class MSTClusterer(BaseEstimator, ClusterMixin):
-    def __init__(self, cutoff_scale=7, approximate=False, random_state=None):
+    def __init__(self, cutoff_scale=7, k_edges = 1, approximate=False, random_state=None):
         """k-means clusterning constructor
 
         :param n_clusters: number of clusters
         :param random_state:
         """
+        self.k_edges = k_edges
         self.cutoff_scale = cutoff_scale
         self.approximate = approximate
         self.random_state = random_state
@@ -393,7 +397,7 @@ class MSTClusterer(BaseEstimator, ClusterMixin):
         warnings.filterwarnings('ignore', message='elementwise')
 
 
-
+        self.X = X
         from mst_clustering import MSTClustering
 
         model = MSTClustering(cutoff_scale=self.cutoff_scale, approximate=self.approximate)
@@ -429,13 +433,40 @@ class MSTClusterer(BaseEstimator, ClusterMixin):
         #coo = tree.tocoo()
         #edges = list(zip(coo.row, coo.col))
 
-        self.cluster_graph = model.cluster_graph_
+        self.cluster_graph_ = model.cluster_graph_
         #coo = cluster_graph.tocoo()
         #edges = list(zip(coo.row, coo.col))
 
+        #self.mst_graph = nx.from_scipy_sparse_array(self.tree)
+        #self.cluster_graph = nx.from_scipy_sparse_array(self.cluster_graph_)
+        #for i, j, w in cluster_graph:
+        #    print("({0}, {1}): {2}".format(i,j,w))
 
+        self.subgraphs = defaultdict(nx.Graph)
 
+        coo = self.cluster_graph_.tocoo()
+        edges = list(zip(coo.row, coo.col))
+        for edge in edges:
+            v1 = edge[0]
+            v2 = edge[1]
+            edge_cluster = self.labels_[v1]
+            self.subgraphs[edge_cluster].add_edge(v1, v2, weight=np.linalg.norm(
+                self.X[v1] - self.X[v2]))  # !!!Зробити weight більш універсальним
 
+        subgraphs_keys = self.subgraphs.keys()
+        simple_vertexes_clusters = set(self.labels_) - set(subgraphs_keys)
+
+        for cluster in simple_vertexes_clusters:
+            vertex_indices = np.where(self.labels_ == cluster)[0]
+            G_sub = self.subgraphs[cluster]
+
+            if len(vertex_indices) == 1:
+                v = int(vertex_indices[0])
+                G_sub.add_node(v)
+            else:
+                raise RuntimeError(
+                    f"Cluster {cluster} is marked as simple but has {len(vertex_indices)} vertices"
+                )
 
         """
         # create some data with four clusters
@@ -452,9 +483,65 @@ class MSTClusterer(BaseEstimator, ClusterMixin):
         """
         return self
 
+    def project_point_to_segment(self, x, a, b):
+        """
+        Проекция точки x на отрезок [a, b]
 
+        returns:
+            proj: проекция точки
+            t: параметр в [0,1]
+            dist: расстояние от x до отрезка
+        """
+        ab = b - a
+        ax = x - a
 
+        denom = np.dot(ab, ab)
+        if denom == 0:
+            # a == b
+            return a, 0.0, np.linalg.norm(x - a)
 
+        t = np.dot(ax, ab) / denom
+        t = np.clip(t, 0.0, 1.0)
+
+        proj = a + t * ab
+        dist = np.linalg.norm(x - proj)
+
+        return proj, t, dist
+
+    def _nearest_edges(self, x):
+        """Поиск ближайших рёбер"""
+        edges_and_nodes = []
+
+        for label in list(set(self.labels_)):
+            edges_nodes = []
+
+            # Перебір ребер серед підграфу
+            for i, j in self.subgraphs[label].edges():
+                a = self.X[i]  # Перша вершина ребра
+                b = self.X[j]  # Друга вершина ребра
+                proj, t, dist = self.project_point_to_segment(x, a, b)  # Проекція точки x на ab, t та відстань від
+                # проекції до точки x
+
+                edges_and_nodes.append((dist, i, j, t, label))
+                edges_nodes.append(i)  # Додати першу вершину ребра до списку вершин ребер
+                edges_nodes.append(j)  # Додати другу вершину ребра до списку вершин ребер
+
+            edges_nodes_set = set(edges_nodes)  # Множина вершин ребер підграфа заданого кластера
+            all_nodes = set(self.subgraphs[label].nodes())  # Множина всіх вершин підграфа заданого кластера
+            single_nodes = all_nodes - edges_nodes_set  # Вершини без ребер
+
+            # Перебір одиночних вершин
+            for i in list(single_nodes):
+                a = self.X[i]
+                b = self.X[i]
+                proj, t, dist = self.project_point_to_segment(x, a, b)  # В даному випадку проекція - точка a, t = 0
+
+                edges_and_nodes.append((dist, i, i, t, label))  # Додавання ребра з одної точки
+
+        edges_and_nodes.sort(
+            key=lambda e: e[0])  # The Python code edges.sort(key=lambda e: e[0]) sorts the list named edges
+        # in-place, using the first element of each item as the sorting key.
+        return edges_and_nodes[:self.k_edges]
 
     def predict(self, X):
 
@@ -472,29 +559,16 @@ class MSTClusterer(BaseEstimator, ClusterMixin):
         # data = np.random.rand(100, 2)  # Данные
         # data = list(zip(x, y))
 
-        print(X)
+        X_test = np.asarray(X)
 
-        data = np.array(X)
-
-        # Пример использования
-
-        # m = 3  # Параметр "размытия"
+        edges = {}
+        for i, x in enumerate(X_test):
 
 
-        # Начальная матрица приналежности
-        membership_matrix = self.calculate_initial_membership_matrix(data, self.cluster_centers_, self.m)
-
-        # C-means clustering
-        # m - fuzziness parameter
-        u, u0, d, jm, p, fpc = fuzz.cluster.cmeans_predict(
-            np.transpose(data), cntr_trained=self.cluster_centers_, m=self.m, error=self.error, maxiter=self.maxiter,
-            init=membership_matrix, metric='euclidean')
-
-        # fpc - fuzzy partition coefficient
+            edges[i] = self._nearest_edges(x)
 
 
-        self.membership_matrix_ = u
-        return np.argmax(u, axis=0)
+        return edges
 
         # The predict method is called, which returns the centers of the resulting clusters
         # and the membership vector of people to the clusters

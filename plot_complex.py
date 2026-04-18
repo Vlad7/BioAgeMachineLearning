@@ -1,17 +1,37 @@
+import random
+
 import matplotlib.pyplot as plt
 import numpy as np
+from distinctipy import distinctipy
 from sklearn.decomposition import PCA
 import pandas as pd
 from matplotlib.lines import Line2D
 from sklearn.base import BaseEstimator, TransformerMixin
+import matplotlib.colors as mcolors
+from enum import Enum
+from sklearn.manifold import TSNE
+import numpy as np
+from sklearn.metrics import pairwise_distances
+import matplotlib.pyplot as plt
+import random
+ 
+class VisualizerType(Enum):
+
+    PCA = 1
+    TSNE = 2
 
 
-class PCAVisualizer(BaseEstimator, TransformerMixin):
-    def __init__(self, n_components=3, plot_every_n_folds=1):
+
+class Visualizer(BaseEstimator, TransformerMixin):
+    def __init__(self, n_components=3, with_reduction=False, columns = None, language = "english", plot_every_n_folds=1, visualizer_type=VisualizerType.PCA):
         self.n_components = n_components
-        self.plot_every_n_folds = plot_every_n_folds
+        self.plot_every_n_folds\
+            = plot_every_n_folds
         self._fold_counter = 0
-
+        self.visualizer_type = visualizer_type
+        self.with_reduction = with_reduction
+        self.columns_for_non_reduction = columns
+        self.language = language
     def fit(self, X, y=None):
         """ PCA
 
@@ -21,21 +41,25 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
                 output:
                     principal components
             """
-        # Principal component analisys for 3 components
-        self.pca_ = PCA(n_components=self.n_components)
-        self.pca_.fit(X)
+        # Principal component analysis for 3 components
+        if self.visualizer_type == VisualizerType.PCA and self.with_reduction:
+            self.visualizer = PCA(n_components=self.n_components)
+            self.visualizer.fit(X)
+        elif self.visualizer_type == VisualizerType.TSNE and self.with_reduction:
+            self.visualizer = TSNE(n_components=self.n_components, random_state=42, perplexity=15)
+            
 
         return self
 
 
     """
     def transform(self, X):
-        X_pca = self.pca_.transform(X)
+        X_viz = self.pca_.transform(X)
 
         # рисуем ТОЛЬКО train
         if self._fold_counter % self.plot_every_n_folds == 0:
             plt.figure(figsize=(6, 5))
-            plt.scatter(X_pca[:, 0], X_pca[:, 1], s=10, alpha=0.7)
+            plt.scatter(X_viz[:, 0], X_viz[:, 1], s=10, alpha=0.7)
             plt.xlabel("PC1")
             plt.ylabel("PC2")
             plt.title("Train data in PCA space")
@@ -50,7 +74,7 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
 
 
 
-    def plot_pca(self, X, y=None, title="3 component PCA", membership_matrix=None, centers=None,  show_indexes=False,  gradient=True):
+    def plot_reduction(self, X, y=None, title="3 component PCA", membership_matrix=None, centers=None,  show_indexes=False,  gradient=True):
         """ Plot clustered data in the space of principal components. Correctly works for 3 components!
 
             input:
@@ -67,31 +91,49 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
             !!! Method completed! Maybe make same scale of different axis
         """
 
-        X_pca = self.pca_.transform(X)
-
         sufixes = []
 
-        if self.n_components == 2:
+        if self.n_components == 2 and self.with_reduction:
             sufixes.append("2nd")
-        elif self.n_components == 3:
+        elif self.n_components == 3 and self.with_reduction:
             sufixes.append("3rd")
-        else:
+        elif self.with_reduction:
             # Warning! Maybe components more than 3.
             raise Exception("Number of components must be 2 or 3!")
 
-        print("PCA explained variance ratio (1st, " + ', '.join(sufixes) + "): ", self.pca_.explained_variance_ratio_)
+        axis_names = []
+        if self.visualizer_type == VisualizerType.PCA and self.with_reduction:
+            X_viz = self.visualizer.transform(X)
+            print("PCA explained variance ratio (1st, " + ', '.join(sufixes) + "): ",
+                  self.visualizer.explained_variance_ratio_)
+            axis_names = ['principal component 1', 'principal component 2',
+                                                    'principal component 3']
+            axis_names_ukr = ['Головна компонента 1', 'Головна компонента 2',
+                                                    'Головна компонента 3']
+
+        elif self.visualizer_type == VisualizerType.TSNE and self.with_reduction:
+            X_viz = self.visualizer.fit_transform(X)
+            divergence = self.visualizer.kl_divergence_
+            print("t-sne divergence (1st, " + ', '.join(sufixes) + "): ", divergence)
+            axis_names = ['t-SNE 1', 't-SNE 2', 't-SNE 3']
+        elif not self.with_reduction:
+            X_viz = X
+            axis_names = self.columns_for_non_reduction
 
 
-        language = "ukrainian" #english
+        language = self.language
+
+
+
 
         # 5️⃣ 3D plot
         # fig = plt.figure(figsize=(7, 6))
         # ax = fig.add_subplot(111, projection="3d")
 
         # scatter = ax.scatter(
-        #    X_pca[:, 0],
-        #    X_pca[:, 1],
-        #    X_pca[:, 2],
+        #    X_viz[:, 0],
+        #    X_viz[:, 1],
+        #    X_viz[:, 2],
         #    c=train_labels,
         #    cmap="tab10",
         #    s=15,
@@ -107,11 +149,17 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
         if self._fold_counter % self.plot_every_n_folds == 0:
 
 
+
             # Create data with principal components
-            principalDf = pd.DataFrame(data=X_pca,
-                                       columns=['principal component 1', 'principal component 2', 'principal component 3'])
+
+            if self.n_components == 3:
+                Df = pd.DataFrame(data=X_viz,
+                                           columns=axis_names)
 
 
+            elif self.n_components == 2:
+                Df = pd.DataFrame(data=X_viz,
+                                           columns=axis_names[:2])
 
             # Установить параметр для вывода всех строк
             pd.set_option('display.max_rows', None)
@@ -119,22 +167,45 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
 
             # Отображение данных на графике
             fig = plt.figure(figsize=(8, 8))
-            ax = fig.add_subplot(projection='3d')
+            if self.n_components==3:
+                ax = fig.add_subplot(projection='3d')
+            elif self.n_components==2:
+                ax = fig.add_subplot()
 
             if language == "english":
-                ax.set_xlabel('Principal Component 1', fontsize=15)
-                ax.set_ylabel('Principal Component 2', fontsize=15)
-                ax.set_zlabel('Principal Component 3', fontsize=15)
-                ax.set_title(title, fontsize=20)
+                ax.set_xlabel(axis_names[0], fontsize=15)
+                ax.set_ylabel(axis_names[1], fontsize=15)
+                if self.n_components==3:
+                    ax.set_zlabel(axis_names[2], fontsize=15)
+
+
+                if self.visualizer_type == VisualizerType.PCA and self.with_reduction:
+                    ax.set_title('{0}-component ({0}D) PCA. Train data'.format(self.n_components), fontsize=20)
+
+                elif self.visualizer_type == VisualizerType.TSNE and self.with_reduction:
+                    ax.set_title('{0}-component ({0}D) t-SNE. Train data'.format(self.n_components), fontsize=20)
+                elif self.with_reduction == False:
+                    ax.set_title('{0}-biomarker ({0}D). Train data'.format(self.n_components), fontsize=20)
+
+
 
             elif language == "ukrainian":
-                ax.set_xlabel('Головна компонента 1', fontsize=15)
-                ax.set_ylabel('Головна компонента 2', fontsize=15)
-                ax.set_zlabel('Головна компонента 3', fontsize=15)
-                ax.set_title('3-компонентний МГК', fontsize=20)
+                ax.set_xlabel(axis_names_ukr[0], fontsize=15)
+                ax.set_ylabel(axis_names_ukr[1], fontsize=15)
+                if self.n_components == 3:
+                    ax.set_zlabel(axis_names_ukr[2], fontsize=15)
+
+                if self.visualizer_type == VisualizerType.PCA:
+                    ax.set_title('{0}-компонентний ({0}D) МГК. Тренувальна вибірка'.format(self.n_components), fontsize=20)
+
+
+                elif self.visualizer_type == VisualizerType.TSNE:
+                    ax.set_title('{0}-компонентний ({0}D) t-SNE. Тренувальна вибірка'.format(self.n_components), fontsize=20)
+                elif self.with_reduction == False:
+                    ax.set_title('{0}-біомаркерна ({0}D). Тренувальна вибірка'.format(self.n_components), fontsize=20)
+
 
             labels = None
-
             #- labels = labels from classified class
             if membership_matrix is None:
 
@@ -187,8 +258,24 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
             #colors = ['b', 'y','r','g','c']
             """
 
+            """
+            from matplotlib.colors import ListedColormap
+        
+            # Create an array of 256 colors for a custom colormap
+            N = len(targets)
+            # Example: a colormap from brown to white
+            vals = np.ones((N, 4))
+            vals[:, 0] = np.linspace(0.0, 0, N)  # R
+            vals[:, 1] = np.linspace(0.0, 0, N)  # G
+            vals[:, 2] = np.linspace(0.0, 0, N)  # B
+            newcmp = ListedColormap(vals)
+            base_colors = newcmp.colors
+            print(base_colors)
             # Взять из палитры len(targets) цветов.
-            base_colors = np.array(plt.get_cmap('tab10', len(targets)).colors)  # Используем палитру 'tab10'
+            # targets = np.unique(labels)
+            """
+            targets = set(labels)
+            base_colors = np.array(plt.get_cmap('tab20', len(targets)).colors)  # Используем палитру 'tab10'
                                                                        # Берёт цветовую карту 'tab10' — это стандартная палитра из 10 ярких цветов.
                                                                        #
                                                                        # Второй аргумент (len(targets)) говорит Matplotlib:
@@ -220,39 +307,54 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
 
                     person_colors = membership @ base_colors
 
-                    ax.scatter(
-                        principalDf['principal component 1'],
-                        principalDf['principal component 2'],
-                        principalDf['principal component 3'],
-                        c=person_colors,
-                        s=15,
-                        alpha=0.8
+                    if self.n_components == 3:
+                        ax.scatter(
+                            Df[axis_names[0]],
+                            Df[axis_names[1]],
+                            Df[axis_names[2]],
+                            c=person_colors,
+                            s=15,
+                            alpha=0.8
                     )
+                    elif self.n_components == 2:
+                        ax.scatter(
+                            Df[axis_names[0]],
+                            Df[axis_names[1]],
+                            c=person_colors,
+                            s=15,
+                            alpha=0.8)
                 elif (membership_matrix.ndim == 2 or membership_matrix.ndim == 1) and (not gradient):
                     # Create target data with one column with labels and named 'Age category'
                     target = pd.DataFrame(data=labels, columns=['Age category'])
 
                     # Create data from concatenation of two along x axis
-                    finalDf = pd.concat([principalDf, target], axis=1)
+                    finalDf = pd.concat([Df, target], axis=1)
 
                     for target, color in zip(targets, base_colors):
                         # Select all indexes of humans with targeting classes
 
                         indicesToKeep = finalDf['Age category'] == target
 
-                        ax.scatter(finalDf.loc[indicesToKeep, 'principal component 1']
-                                   , finalDf.loc[indicesToKeep, 'principal component 2']
-                                   , finalDf.loc[indicesToKeep, 'principal component 3']
-                                   , c=color
-                                   , s=15
-                                   , alpha=0.8)
+                        if self.n_components == 3:
+                            ax.scatter(finalDf.loc[indicesToKeep, axis_names[0]]
+                                       , finalDf.loc[indicesToKeep, axis_names[1]]
+                                       , finalDf.loc[indicesToKeep, axis_names[2]]
+                                       , c=color
+                                       , s=15
+                                       , alpha=0.8)
+                        elif self.n_components == 2:
+                            ax.scatter(finalDf.loc[indicesToKeep, axis_names[0]]
+                                       , finalDf.loc[indicesToKeep, axis_names[1]]
+                                       , c=color
+                                       , s=15
+                                       , alpha=0.8)
             else:
 
                 # Create target data with one column with labels and named 'Age category'
                 target = pd.DataFrame(data=labels, columns=['Age category'])
 
                 # Create data from concatenation of two along x axis
-                finalDf = pd.concat([principalDf, target], axis=1)
+                finalDf = pd.concat([Df, target], axis=1)
 
                 for target, color in zip(targets, base_colors):
 
@@ -260,21 +362,39 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
 
                     indicesToKeep = finalDf['Age category'] == target
 
-                    ax.scatter(finalDf.loc[indicesToKeep, 'principal component 1']
-                               , finalDf.loc[indicesToKeep, 'principal component 2']
-                               , finalDf.loc[indicesToKeep, 'principal component 3']
-                               , c=color
-                               , s=15
-                               , alpha=0.8)
+                    if self.n_components == 3:
+                        ax.scatter(finalDf.loc[indicesToKeep, axis_names[0]]
+                                   , finalDf.loc[indicesToKeep, axis_names[1]]
+                                   , finalDf.loc[indicesToKeep, axis_names[2]]
+                                   , c=color
+                                   , s=15
+                                   , alpha=0.8)
+                    elif self.n_components == 2:
+                        ax.scatter(finalDf.loc[indicesToKeep, axis_names[0]]
+                                   , finalDf.loc[indicesToKeep, axis_names[1]]
+                                   , c=color
+                                   , s=15
+                                   , alpha=0.8)
+
 
             if (show_indexes):
                 # Добавляем метки с номерами объектов рядом с точками
                 for i in finalDf.index:                     # — это набор индексов выбранных объектов, которым ты хочешь подписать точки.
-                    ax.text(finalDf.loc[i, 'principal component 1'] + 0.02, #0.02 чтобы текст не накладывался на точку
-                            finalDf.loc[i, 'principal component 2'] + 0.02,
-                            finalDf.loc[i, 'principal component 3'] + 0.02,
-                            str(i),  # Здесь str(i) будет выводить номер объекта (индекс)
-                            fontsize=9, color='black')
+
+                    if self.n_components == 3:
+                        ax.text(finalDf.loc[i, axis_names[0]] + 0.02,
+                                # 0.02 чтобы текст не накладывался на точку
+                                finalDf.loc[i, axis_names[1]] + 0.02,
+                                finalDf.loc[i, axis_names[2]] + 0.02,
+                                str(i),  # Здесь str(i) будет выводить номер объекта (индекс)
+                                fontsize=9, color='black')
+                    elif self.n_components == 2:
+                        ax.text(finalDf.loc[i, axis_names[0]] + 0.02,
+                                # 0.02 чтобы текст не накладывался на точку
+                                finalDf.loc[i, axis_names[1]] + 0.02,
+                                str(i),  # Здесь str(i) будет выводить номер объекта (индекс)
+                                fontsize=9, color='black')
+
 
                     """2. Улучшить читаемость мелкого текста
         
@@ -295,11 +415,20 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
             if y is not None:
                 # Добавляем метки с возрастами объектов рядом с точками
                 for i in finalDf.index:
-                     ax.text(finalDf.loc[i, 'principal component 1']+ 0.05,
-                            finalDf.loc[i, 'principal component 2']+ 0.05,
-                            finalDf.loc[i, 'principal component 3']+ 0.05,
-                    str(y[i]),  # Здесь str(i) будет выводить номер объекта (индекс)
-                    fontsize=9, color='black')
+
+                    if self.n_components == 3:
+                        ax.text(finalDf.loc[i, axis_names[0]] + 0.05,
+                                finalDf.loc[i, axis_names[1]] + 0.05,
+                                finalDf.loc[i, axis_names[2]] + 0.05,
+                                str(y[i]),  # Здесь str(i) будет выводить номер объекта (индекс)
+                                fontsize=9, color='black')
+                    elif self.n_components == 2:
+                        ax.text(finalDf.loc[i, axis_names[0]] + 0.05,
+                                finalDf.loc[i, axis_names[1]] + 0.05,
+                                str(y[i]),  # Здесь str(i) будет выводить номер объекта (индекс)
+                                fontsize=9, color='black')
+
+
 
 
                 """
@@ -330,7 +459,7 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
             if len(targets) > 1:
                 # Легенда по базовым кластерам
                 legend_elements = [
-                    Line2D([0], [0], marker='o', color='w', label=f'Кластер {i + 1}',
+                    Line2D([0], [0], marker='o', color='w', label=f'Cluster {i + 1}',
                            markerfacecolor=base_colors[i], markersize=8)
                     for i in range(len(targets))
                 ]
@@ -356,9 +485,13 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
 
             ax.grid()
 
-            ax.set_xlim([principalDf['principal component 1'].min(), principalDf['principal component 1'].max()])
-            ax.set_ylim([principalDf['principal component 2'].min(), principalDf['principal component 2'].max()])
-            ax.set_zlim([principalDf['principal component 3'].min(), principalDf['principal component 3'].max()])
+            ax.set_xlim([Df[axis_names[0]].min() -1, Df[axis_names[0]].max()+1])
+            ax.set_ylim([Df[axis_names[1]].min()-1, Df[axis_names[1]].max()+1])
+
+            if self.n_components == 3:
+                ax.set_zlim([Df[axis_names[2]].min()-1, Df[axis_names[2]].max()+1])
+
+
 
             plt.tight_layout()
             plt.show()
@@ -368,20 +501,64 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
         return X  # 🔑 НИЧЕГО НЕ МЕНЯЕМ
 
 
-    def plot_mst_pca(self, model, compare=False):
+
+
+    def plot_mst(self, model, compare=False):
+        """Compare - for two plots simultaneously"""
         X = model.X_fit_
         # Применяем PCA для проекции в пространство трех главных компонент
         #pca = PCA(n_components=3)
-        #X_pca = pca.fit_transform(X)
+        #X_viz = pca.fit_transform(X)
 
-        X_pca = self.pca_.transform(X)
+        language = self.language
+
+        columns = []
+        if self.visualizer_type == VisualizerType.PCA and self.with_reduction:
+            X_viz = self.visualizer.transform(X)
+            #print("PCA explained variance ratio (1st, " + ', '.join(sufixes) + "): ",
+            #      self.visualizer.explained_variance_ratio_)
+
+
+            if language == "english":
+                axes_names = ['principal component 1', 'principal component 2',
+                              'principal component 3']
+
+
+
+
+            elif language == "ukrainian":
+                axes_names = ['Головна компонента 1', 'Головна компонента 2',
+                                  'Головна компонента 3']
+
+
+
+
+
+
+
+        elif self.visualizer_type == VisualizerType.TSNE and self.with_reduction:
+            X_viz = self.visualizer.fit_transform(X)
+            #divergence = self.visualizer.kl_divergence_
+            #print("t-sne divergence (1st, " + ', '.join(sufixes) + "): ", divergence)
+            axis_names = ['t-SNE 1', 't-SNE 2', 't-SNE 3']
+        elif not self.with_reduction:
+            X_viz = X
+            axis_names = self.columns_for_non_reduction
+
+
 
         # Создаем 3D-график
 
         if compare:
             fig = plt.figure(figsize=(16, 8))
-            ax1 = fig.add_subplot(121, projection='3d')
-            ax2 = fig.add_subplot(122, projection='3d')
+
+            if self.n_components==3:
+                ax1 = fig.add_subplot(121, projection='3d')
+                ax2 = fig.add_subplot(122, projection='3d')
+            elif self.n_components==2:
+                ax1 = fig.add_subplot(121)
+                ax2 = fig.add_subplot(122)
+
 
             # fig, ax = plt.subplots(1, 2, figsize=(16, 6), projection="3d", sharex=True, sharey=True)
 
@@ -390,7 +567,7 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
             for axi, full_graph, colors in zip([ax1, ax2], [True, False], ['blue', model.labels_]):
                 # print(dir(model))
 
-                self.plot_mst_subgraph(model, X_pca, axi, full_graph, colors)
+                self.plot_mst_subgraph(model, X_viz, axi, full_graph, colors, axes_names, language)
 
             plt.show()
         else:
@@ -406,16 +583,69 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
             for figure, full_graph, colors in zip([1, 2], [True, False], ['blue', model.labels_]):
                 # plt.figure(figure)
                 fig = plt.figure(figsize=(16, 6))
-                ax = fig.add_subplot(111, projection='3d')
 
-                self.plot_mst_subgraph(model, X_pca, ax, full_graph, colors)
+                if self.n_components == 3:
+                    ax = fig.add_subplot(111, projection='3d')
+
+                elif self.n_components == 2:
+                    ax = fig.add_subplot(111)
+
+                self.plot_mst_subgraph(model, X_viz, ax, full_graph, colors, axis_names, language)
                 plt.show()
 
+    def generate_distinct_colors(self, n):
+        hues = np.linspace(0, 1, n, endpoint=False)
+        colors = [plt.cm.hsv(h) for h in hues]
+        return colors
 
 
-    def plot_mst_subgraph(self, model, X_pca, ax, full_graph, colors):
+
+    def generate_colors_spatial(self, X, n_colors=1000, k_neighbors=10):
+        n = len(X)
+
+        # 1. Генерируем базовые цвета (HSV)
+        hues = np.linspace(0, 1, n_colors, endpoint=False)
+        base_colors = [plt.cm.hsv(h)[:3] for h in hues]
+        random.shuffle(base_colors)
+
+        # 2. Считаем расстояния
+        dist_matrix = pairwise_distances(X)
+
+        # 3. Для каждой точки — k ближайших соседей
+        neighbors = np.argsort(dist_matrix, axis=1)[:, 1:k_neighbors + 1]
+
+        assigned_colors = [None] * n
+
+        for i in range(n):
+            best_color = None
+            best_score = -np.inf
+
+            for color in base_colors[:200]:  # ограничиваем перебор (ускорение)
+                score = 0
+
+                for nb in neighbors[i]:
+                    if assigned_colors[nb] is not None:
+                        # расстояние между цветами (RGB)
+                        c1 = np.array(color)
+                        c2 = np.array(assigned_colors[nb])
+                        color_dist = np.linalg.norm(c1 - c2)
+
+                        # чем ближе точки — тем сильнее штраф
+                        spatial_dist = dist_matrix[i, nb]
+                        score += color_dist / (spatial_dist + 1e-5)
+
+                if score > best_score:
+                    best_score = score
+                    best_color = color
+
+            assigned_colors[i] = best_color
+
+        return assigned_colors
+
+
+    def plot_mst_subgraph(self, model, X_viz, ax, full_graph, colors, axis_names, language):
         # print(dir(model))
-        cmap = 'rainbow'
+        #cmap = 'rainbow'
 
         if full_graph == True:
             # print(type(model.full_tree_))
@@ -446,24 +676,85 @@ class PCAVisualizer(BaseEstimator, TransformerMixin):
         """
 
         for i, j in edges:
-            ax.plot(
-                X_pca[[i, j], 0],
-                X_pca[[i, j], 1],
-                X_pca[[i, j], 2],
-                'k-', zorder=1, lw=1
-            )
+
+            if self.n_components == 3:
+                ax.plot(
+                    X_viz[[i, j], 0],
+                    X_viz[[i, j], 1],
+                    X_viz[[i, j], 2],
+                    'k-', zorder=1, lw=1
+                )
+            elif self.n_components == 2:
+                ax.plot(
+                    X_viz[[i, j], 0],
+                    X_viz[[i, j], 1],
+                    'k-', zorder=1, lw=1
+                )
+
+        if type(colors) != type("blue"):
+            #colors_palette = distinctipy.get_colors(len(set(colors)))
+            colors_palette = self.generate_distinct_colors(len(set(colors)))
+            random.shuffle(colors_palette)
+            #colors_palette = self.generate_colors_spatial(X_viz, len(set(colors)))
+            colors_list = []
+            for label in colors:
+                colors_list.append(colors_palette[label])
+        else:
+            colors_list = colors
+
+
 
         # Рисуем точки
-        scatter = ax.scatter(X_pca[:, 0], X_pca[:, 1], X_pca[:, 2], c=colors, cmap=cmap, zorder=2)
+        if self.n_components == 3:
+            scatter = ax.scatter(X_viz[:, 0], X_viz[:, 1], X_viz[:, 2], c=colors_list, zorder=2)
+
+        elif self.n_components == 2:
+            scatter = ax.scatter(X_viz[:, 0], X_viz[:, 1], c=colors_list, zorder=2)
+
         # Добавляем точки для визуализации вершин
         # ax.scatter(start_points_pca[:, 0], start_points_pca[:, 1], start_points_pca[:, 2], c='r', s=50)
         # ax.scatter(end_points_pca[:, 0],  end_points_pca[:, 1], end_points_pca[:, 2], c='b', s=50)
 
-        ax.set_title('Full MST' if full_graph else 'Trimmed MST', size=16)
+        if language == "english":
+
+
+            if self.visualizer_type == VisualizerType.PCA and self.with_reduction:
+                ax.set_title('Full MST {0}-component ({0}D) PCA. Train data'.format(self.n_components) if full_graph else 'Trimmed MST {0}-component ({0}D) PCA. Train data'.format(self.n_components), fontsize=20)
+
+            elif self.visualizer_type == VisualizerType.TSNE and self.with_reduction:
+                ax.set_title('Full MST {0}-component ({0}D) t-SNE. Train data'.format(self.n_components) if full_graph else 'Trimmed MST {0}-component ({0}D) t-SNE. Train data'.format(self.n_components), fontsize=20)
+
+            elif self.with_reduction == False:
+                ax.set_title('Full MST {0}-biomarker ({0}D). Train data'.format(self.n_components) if full_graph else 'Trimmed MST {0}-biomarker ({0}D). Train data'.format(self.n_components), fontsize=20)
+
+
+
+
+        elif language == "ukrainian":
+
+            if self.visualizer_type == VisualizerType.PCA:
+                ax.set_title('Повне МОД {0}-компонентний ({0}D) МГК. Тренувальна вибірка'.format(self.n_components) if full_graph else 'Обрізане МОД {0}-компонентний ({0}D) МГК. Тренувальна вибірка'.format(self.n_components), fontsize=20)
+
+
+
+            elif self.visualizer_type == VisualizerType.TSNE:
+                ax.set_title('Повне МОД {0}-компонентний ({0}D) t-SNE. Тренувальна вибірка'.format(self.n_components) if full_graph else 'Обрізане МОД {0}-компонентний ({0}D) t-SNE. Тренувальна вибірка'.format(self.n_components), fontsize=20)
+
+
+            elif self.with_reduction == False:
+                ax.set_title('Повне МОД {0}-біомаркерна ({0}D). Тренувальна вибірка'.format(self.n_components) if full_graph else 'Обрізане МОД {0}-біомаркерна ({0}D). Тренувальна вибірка'.format(self.n_components), fontsize=20)
+
+
+
         # Настраиваем оси
-        ax.set_xlabel('PCA Component 1')
-        ax.set_ylabel('PCA Component 2')
-        ax.set_zlabel('PCA Component 3')
+        ax.set_xlabel(axis_names[0])
+        ax.set_ylabel(axis_names[1])
+
+        if self.n_components == 3:
+            ax.set_zlabel(axis_names[2])
+
+
+
         # ax[0].set_title('Full Minimum Spanning Tree', size=16)
         # ax[1].set_title('Trimmed Minimum Spanning Tree', size=16);
 
