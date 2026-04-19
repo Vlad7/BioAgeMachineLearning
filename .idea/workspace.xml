@@ -5,29 +5,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="2e56020f-939b-4fa1-8d2c-5aea2b22e9ea" name="Changes" comment="Before refactoring ClusterAnalysis.py">
-      <change beforePath="$PROJECT_DIR$/.idea/GClustering.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/GClustering.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.ipynb_checkpoints/HClustering-checkpoint.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/.ipynb_checkpoints/HClustering-checkpoint.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/DataStructures/test_id.py" beforeDir="false" afterPath="$PROJECT_DIR$/DataStructures/test_id.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/age_bin_imputer.py" beforeDir="false" afterPath="$PROJECT_DIR$/age_bin_imputer.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/cases.py" beforeDir="false" afterPath="$PROJECT_DIR$/cases.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/cluster_analysis.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_analysis.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/cluster_biological_age_estimator.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_biological_age_estimator.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/correlation_selector.py" beforeDir="false" afterPath="$PROJECT_DIR$/correlation_selector.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dataset_splitter.py" beforeDir="false" afterPath="$PROJECT_DIR$/dataset_splitter.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/features.py" beforeDir="false" afterPath="$PROJECT_DIR$/features.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/fill_empty.py" beforeDir="false" afterPath="$PROJECT_DIR$/fill_empty.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/plot_complex.py" beforeDir="false" afterPath="$PROJECT_DIR$/plot_complex.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/preprocessor.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/t_sne.py" beforeDir="false" afterPath="$PROJECT_DIR$/t_sne.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/~$інка біологічного віку.docx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Документація/CLUSTER ANALYSIS FOR HUMAN BIOLOGICAL AGE ESTIMATION.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/CLUSTER ANALYSIS FOR HUMAN BIOLOGICAL AGE ESTIMATION.docx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Документація/README.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/README.docx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Документація/~$USTER ANALYSIS FOR HUMAN BIOLOGICAL AGE ESTIMATION.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/~$USTER ANALYSIS FOR HUMAN BIOLOGICAL AGE ESTIMATION.docx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Документація/Кореляція.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/Кореляція.docx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Документація/Опис алгоритму k-means та c-means.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/Опис алгоритму k-means та c-means.docx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Документація/Оцінка біологічного віку.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/Оцінка біологічного віку.docx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Документація/CLUSTER ANALYSIS FOR HUMAN BIOLOGICAL AGE ESTIMATION SHOWS NOT HIGHT ACCURACY_last_last (відновлено автоматично) last_last_true.docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/CLUSTER ANALYSIS FOR HUMAN BIOLOGICAL AGE ESTIMATION SHOWS NOT HIGHT ACCURACY_last_last (відновлено автоматично) last_last_true.docx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -381,12 +363,12 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>179</line>
+          <line>180</line>
           <option name="timeStamp" value="57" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>153</line>
+          <line>154</line>
           <option name="timeStamp" value="58" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
@@ -401,7 +383,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>919</line>
+          <line>920</line>
           <option name="timeStamp" value="97" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
@@ -411,19 +393,19 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1487</line>
+          <line>1492</line>
           <option name="timeStamp" value="107" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <condition expression="counter == 2" language="Python" />
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1562</line>
+          <line>1566</line>
           <option name="timeStamp" value="126" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <condition expression="counter == 2" language="Python" />
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1521</line>
+          <line>1525</line>
           <option name="timeStamp" value="127" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
@@ -433,17 +415,17 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1431</line>
+          <line>1435</line>
           <option name="timeStamp" value="132" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1285</line>
+          <line>1289</line>
           <option name="timeStamp" value="134" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1824</line>
+          <line>1828</line>
           <option name="timeStamp" value="149" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
@@ -459,8 +441,13 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>2331</line>
+          <line>2388</line>
           <option name="timeStamp" value="153" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/plot_complex.py</url>
+          <line>512</line>
+          <option name="timeStamp" value="154" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

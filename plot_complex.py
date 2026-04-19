@@ -520,14 +520,14 @@ class Visualizer(BaseEstimator, TransformerMixin):
 
 
             if language == "english":
-                axes_names = ['principal component 1', 'principal component 2',
+                axis_names = ['principal component 1', 'principal component 2',
                               'principal component 3']
 
 
 
 
             elif language == "ukrainian":
-                axes_names = ['Головна компонента 1', 'Головна компонента 2',
+                axis_names = ['Головна компонента 1', 'Головна компонента 2',
                                   'Головна компонента 3']
 
 

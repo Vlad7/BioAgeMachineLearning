@@ -54,10 +54,10 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
 """
 
 class CorrelationSelector(BaseEstimator, TransformerMixin):
-    def __init__(self, k=10, method="spearman", age_col="age", is_complete_case=True, fold = "Simple", distribution_normality_check=False, print_correlations=True, multicolinearity_threshold=0.8, is_remove_multicolinearity=True):
+    def __init__(self, k=None, method="spearman", age_col="age", is_complete_case=True, fold = "Simple", distribution_normality_check=False, print_correlations=True, multicolinearity_threshold=0.8, is_remove_multicolinearity=True):
         """
 
-        :param k: кількість найвищих кореляцій біомаркерів, що відбираються.
+        :param k: кількість найвищих кореляцій біомаркерів, що відбираються. None, якщо всі.
         :param method: метод розрахунку кореляцій
         :param age_col: колонка з віком
         multicolinearity_threshold = 0.8 #|r| > 0.8–0.9
@@ -277,11 +277,13 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
         for key in corr_with_age.keys():
             corr_with_age_abs[key] = np.abs(corr_with_age[key])
 
+
+        # Сортуємо за зв'язком з віком
         features_sorted = sorted(corr_with_age_abs.keys(), key=lambda x: corr_with_age_abs[x], reverse=True)
 
+        # Remove biomarkers with hight correlation between them
         if self.is_remove_multicolinearity:
             # Жадібний алгоритм
-            # Сортуємо за зв'язком з віком
 
             selected = []
 
@@ -295,10 +297,16 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
                 if keep:
                     selected.append(feature)
 
-            self.selected_features_ = selected[:self.k]
+            if self.k != None:
+                self.selected_features_ = selected[:self.k]
+            else:
+                self.selected_features_ = selected
 
         else:
-            self.selected_features_ = features_sorted[:self.k]
+            if self.k != None:
+                self.selected_features_ = features_sorted[:self.k]
+            else:
+                self.selected_features_ = features_sorted
 
 
         #for i in len(corr_matrix):
