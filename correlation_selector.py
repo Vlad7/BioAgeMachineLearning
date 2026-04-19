@@ -151,9 +151,9 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
 
         # Обчислення матриці кореляції
         if self.method == 'spearman':
-            corr_matrix = X_clean.corr(method='spearman').abs()
+            corr_matrix = X_clean.corr(method='spearman')
         else:
-            corr_matrix = X_clean.corr(method='pearson').abs()
+            corr_matrix = X_clean.corr(method='pearson')
 
         """
         high_corr_pairs = []
@@ -175,6 +175,7 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
             plt.show()
             #######################################################################################
 
+        corr_matrix = corr_matrix.abs()
         ##############################################################################
         """Checking distribution normality by Shapiro-Uilk test and Q-Q graphics"""
         if self.distribution_normality_check and self.print_correlations:

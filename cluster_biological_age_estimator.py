@@ -1245,14 +1245,7 @@ def find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_fe
     return clusters_number, silhouette_scores[arg_max_silhouette_socre]
 
 
- result =  pipeline_cycle_kmeans(number_of_high_correlation_features=number_of_high_correlation_features,
-                                                    X_train_with_ages=X_train_with_ages,
-                                                    X_test_with_ages=X_test_with_ages,
-                                                    is_complete_case_correlation=is_complete_case_correlation,
-                                                    fold_plot=fold_plot,
-                                                    fold=fold_idx,
-                                                    language=language,
-                                                    calculate_shap=calculate_shap)
+
 def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold="Simple", language="english", calculate_shap=True):
     clusters_number, best_silhouette = find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_features=number_of_high_correlation_features, X_train_with_ages=X_train_with_ages,
         min_num_of_clusters = 2, max_num_of_clusters = 30, is_complete_case=is_complete_case_correlation, fold=fold)
@@ -1515,8 +1508,7 @@ def find_num_of_clusters_by_best_silhouette_сmeans(number_of_high_correlation_f
 
     return clusters_number, silhouette_scores[arg_max_silhouette_socre]
 
-def pipeline_cycle_cmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, c_means_m,
-                          fold_plot, language,  fold="Simple", calculate_shap=True):
+def pipeline_cycle_cmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold, calculate_shap, c_means_m):
     clusters_number, best_silhouette = find_num_of_clusters_by_best_silhouette_сmeans(number_of_high_correlation_features=number_of_high_correlation_features, X_train_with_ages=X_train_with_ages,
         min_num_of_clusters=2, max_num_of_clusters=30, c_means_m=c_means_m, is_complete_case=is_complete_case_correlation, fold=fold)
 
@@ -1736,7 +1728,9 @@ def plot_shap(shap_values, cols):
 
     plt.tight_layout()
     plt.show()
-def pipeline_cycle_mst(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, language, fold="Simple"):
+
+
+def pipeline_cycle_mst(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold, language):
     r2_list = []
     mae_list = []
     mse_list = []
@@ -2115,14 +2109,14 @@ def pipeline_cycle_nearest_vector(X_train_with_ages, X_test_with_ages, validatio
 
 if __name__ == '__main__':
 
-    provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold = cs.case_8() #3   8
+    provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold = cs.case_3() #3   8
 
 
 
     # Fill empty
     dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=min_valid_biomarkers_treshold, imputing_method=di.ImputingMethod.mean)
-    number_of_high_correlation_features = None  #4 must  5   10 Select for each dataset for each validation (fold)
-    fold_plot = "All" # What fold to plot PCA and TSNA 5 (1,2,3,4,5, "All", "Simple")
+    number_of_high_correlation_features = 4  #4 must  5   10 Select for each dataset for each validation (fold)
+    fold_plot = "Simple" # What fold to plot PCA and TSNA 5 (1,2,3,4,5, "All", "Simple")
     calculate_only_fold_plot = False
     is_complete_case_correlation = True
     calculate_shap = False
@@ -2131,7 +2125,7 @@ if __name__ == '__main__':
     #fe.create_filled(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=6, imputing_method=di.ImputingMethod.mean)
 
     valid = ds.Validation.both  #Correlation table for validation both and MachineLearningType.only_correlation_info for this number of high correl is not important
-    machine_learning_type = MachineLearningType.k_means_clustering
+    machine_learning_type = MachineLearningType.only_correlation_info
     #splitter = ds.DatasetSplitter(validation=valid)
     #folds = splitter.split(dataframe, RANDOM_STATE=42, bin_left_bound=15, bin_right_bound=95)
 
