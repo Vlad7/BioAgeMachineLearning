@@ -83,13 +83,13 @@ from scipy.spatial.distance import pdist, squareform
 import t_sne as tsne
 
 
-
+"""
 import rpy2.robjects as robjects
 from rpy2.robjects.packages import importr
 from rpy2.robjects import pandas2ri, conversion
 from rpy2.robjects.conversion import localconverter
 from rpy2.robjects import default_converter
-
+"""
 import shap
 
 class BaseClusterBiologicalAgeEstimator:
@@ -1189,7 +1189,7 @@ def bio_age_estimating(provider, version, type, sex, hcf):
     cbae = ClusterBiologicalAgeEstimator(dataframe)
 
 def get_correlations_info(train_X_Y, fold):
-    selector = cors.CorrelationSelector(distribution_normality_check=True, fold=fold, print_correlations=True, is_remove_multicolinearity=True)
+    selector = cors.CorrelationSelector(distribution_normality_check=False, fold=fold, print_correlations=True, is_remove_multicolinearity=True)
     selector.fit(train_X_Y)
     result = selector.get_correlation_dictionary()
     return result
@@ -1356,7 +1356,7 @@ def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages
             return predictions
 
     biomarker_columns = X_train_with_ages.drop(columns=["age"]).columns
-    if fold_plot == fold or fold_plot == "Simple" or fold_plot == "All":  # 3
+    if fold_plot == fold or fold_plot == "All":  # 3
         plot_pca_and_tsne(X_train_transformed, labels, biomarker_columns, language)
 
         if calculate_shap:
@@ -1681,7 +1681,7 @@ def pipeline_cycle_cmeans(number_of_high_correlation_features, X_train_with_ages
     # 4️⃣ PCA (ТОЛЬКО для визуализации) ######################################################
 
     biomarker_columns = X_test_with_ages.drop(columns=["age"]).columns
-    if fold_plot == fold or fold_plot == "Simple" or fold_plot == "All":  # 3
+    if fold_plot == fold or fold_plot == "All":   # 3
         plot_pca_and_tsne(X_train_transformed, u, biomarker_columns, language)
 
         if calculate_shap:
@@ -1737,7 +1737,7 @@ def pipeline_cycle_mst(number_of_high_correlation_features, X_train_with_ages, X
     corr_list = []
     preds = []
     cutoff_scales = [0.01, 0.1, 0.5, 1]
-    if fold_plot == fold or fold_plot == "Simple" or fold_plot == "All":  # 3
+    if fold_plot == fold or fold_plot == "All":  # 3
 
         for cutoff_scale in cutoff_scales:
             pipeline_mst = Pipeline(steps=[
@@ -2125,7 +2125,7 @@ if __name__ == '__main__':
     #fe.create_filled(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=6, imputing_method=di.ImputingMethod.mean)
 
     valid = ds.Validation.both  #Correlation table for validation both and MachineLearningType.only_correlation_info for this number of high correl is not important
-    machine_learning_type = MachineLearningType.only_correlation_info
+    machine_learning_type = MachineLearningType.k_means_clustering
     #splitter = ds.DatasetSplitter(validation=valid)
     #folds = splitter.split(dataframe, RANDOM_STATE=42, bin_left_bound=15, bin_right_bound=95)
 
@@ -2214,6 +2214,7 @@ if __name__ == '__main__':
             mask =~((X_train < lower) | (X_train > upper)).any(axis=1)
 
             train_X_Y = pd.concat([ages_train, X_train], axis=1)[mask]      #X train with ages
+            
             ############################################################################################################
 
             test_X_Y = pd.concat([ages_test, X_test], axis=1)               #X test with ages
@@ -2347,7 +2348,6 @@ if __name__ == '__main__':
                                                 fold_plot=fold_plot,
                                                 fold=fold_idx,
                                                 language=language)
-                    pass
                     #pipeline_cycle_mst(pipeline_mst, X_train_with_ages, X_test_with_ages,
                     #                                                  valid, counter)
                 #Warning below number of high correlation features
