@@ -10,9 +10,11 @@ from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 import networkx as nx
 from collections import defaultdict
+#from sklearn.cluster import MiniBatchKMeans
+from sklearn.utils.class_weight import compute_sample_weight
 
 class KMeansClusterer(BaseEstimator, ClusterMixin):
-    def __init__(self, n_clusters=3, random_state=None):
+    def __init__(self, n_clusters=3, is_weighted=True, random_state=None):
         """k-means clusterning constructor
 
         :param n_clusters: number of clusters
@@ -20,6 +22,7 @@ class KMeansClusterer(BaseEstimator, ClusterMixin):
         """
         self.n_clusters = n_clusters
         self.random_state = random_state
+        self.is_weighted=is_weighted
 
     def fit(self, X, y=None):
         """
@@ -35,6 +38,12 @@ class KMeansClusterer(BaseEstimator, ClusterMixin):
 
                     Finish the k-means algorithm
                 """
+
+
+
+
+
+
         self.model_ = KMeans(
             n_clusters=self.n_clusters,
             init="k-means++",
@@ -42,8 +51,19 @@ class KMeansClusterer(BaseEstimator, ClusterMixin):
         )
         # K-means++ - improved K-means algorithm with center initialization
 
+        if self.is_weighted:
+            import pandas as pd
+            # Наприклад age bins
+            age_bins = pd.cut(y, bins=range(15, 100, 5))
 
-        self.model_.fit(X)
+            # Ваги: рідкісні вікові групи важливіші
+            weights = compute_sample_weight(
+                class_weight="balanced",
+                y=age_bins
+            )
+            self.model_.fit(X, sample_weight=weights)
+        else:
+            self.model_.fit(X)
 
         self.cluster_centers_ = self.model_.cluster_centers_
         self.labels_ = self.model_.labels_

@@ -24,6 +24,7 @@ class NHANES(Enum):
     NHANES3 = 1
     NHANES3_HDTrain = 2
     NHANES4 = 3
+    NHANES2021_2023 = 4
 
 
 class GERONTOLOGY(Enum):

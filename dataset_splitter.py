@@ -52,7 +52,7 @@ class DatasetSplitter:
 
                 # 🔑 КЛЮЧЕВОЕ ПРАВИЛО: выбираем бин с МЕНЬШИМ count
                 target = max(
-                    candidates,
+                    candidates, # See "Merging age bins in splitter" file
                     key=lambda b: (counts[b], -bins.index(b))
                 )
 
@@ -145,7 +145,7 @@ class StratifiedSplitter(DatasetSplitter):
 
     def age_stratified_split(df, age_column, test_size=0.2, bin_width=5, random_state=42):
         """
-        Делает идеальное стратифицированное разбиение по возрасту. AI
+        Делает идеальное стратифицированное разбиение по возрасту. AI Неправильно !!! Data leackege у перших двох рядках і дублюється merge
 
         - Создает бины возраста шириной bin_width
         - Объединяет малые бины (<=1 объект) с соседними
@@ -272,14 +272,22 @@ class StratifiedSplitter(DatasetSplitter):
 
 
 
-        # 3. Теперь делаем stratify-разбиение
         train_df, test_df = train_test_split(
             df,
             test_size=test_size,
             stratify=df["AgeBin"],
             random_state=random_state
         )
+        # 3. Теперь делаем stratify-разбиение
 
+        """
+        train_idx, test_idx = train_test_split(
+            df.index,
+            test_size=test_size,
+            stratify=df["AgeBin"],
+            random_state=random_state
+        )
+        """
         # Xtrain - тренувальна вибірка, вхідні дані (біомаркери) без віку та вікового біну
         Xtrain = train_df.drop(columns=['age', 'AgeBin'], axis=1)
         # Xtest - тестова вибірка без віку та вікового біну

@@ -1,4 +1,5 @@
 from collections import defaultdict
+import sys
 
 import cluster_analysis as ca
 import pandas as pd
@@ -46,6 +47,7 @@ import fill_empty as fe
 from plot_complex import VisualizerType
 from scipy.stats import shapiro
 import scipy.stats as stats
+from sklearn.utils.class_weight import compute_sample_weight
 
 class MachineLearningType(e.Enum):
     k_means_clustering = 1
@@ -295,6 +297,55 @@ class BaseClusterBiologicalAgeEstimator:
         mse = np.mean(errors ** 2)
 
 
+        from sklearn.metrics import mean_absolute_error
+
+        # true age
+        y_true = test_ages
+
+        # predicted age
+        y_pred = preds
+
+        # bins
+        #bins = [18, 30, 40, 50, 60, 70, 90]
+        bins = np.arange(
+            15,
+            100,
+            5
+        )
+
+        test_df = pd.DataFrame(test_ages, columns=["TestAge"])
+        # створення вікових груп
+        test_df["AgeBin"] = pd.cut(y_true, bins=bins, include_lowest=True, right=False)
+
+        # predictions
+        test_df["PredAge"] = y_pred
+
+        results = []
+
+        for age_bin, group in test_df.groupby("AgeBin"):
+            if len(group) > 0:
+                mae = mean_absolute_error(
+                    group["TestAge"],
+                    group["PredAge"]
+                )
+
+                bias = np.mean(group["PredAge"]-group["TestAge"])
+
+                results.append({
+                    "AgeBin": str(age_bin),
+                    "MAE": mae,
+                    "Bias": bias,
+                    "N": len(group)
+                })
+
+        results_df = pd.DataFrame(results)
+
+        print("Metrics by age bins!")
+        print(results_df)
+
+
+
+
         distribution_normality_check = True
         """Checking distribution normality by Shapiro-Uilk test and Q-Q graphics"""
 
@@ -474,9 +525,10 @@ class BaseClusterBiologicalAgeEstimator:
 #################################################################################################
 
 class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
-    def __init__(self):
+    def __init__(self, is_weighted = False):
         #super().__init__(folds=folds, validation=validation)
         super().__init__()
+        self.is_weighted = is_weighted
 
 
 
@@ -525,6 +577,23 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
             output:
                 dictionary with biological age of each cluster
                 """
+
+
+        if self.is_weighted:
+            import pandas as pd
+            # Наприклад age bins
+            age_bins = pd.cut(ages_train_dataframe, bins=range(15, 100, 5))
+
+            # Ваги: рідкісні вікові групи важливіші
+            weights = compute_sample_weight(
+                class_weight="balanced",
+                y=age_bins
+            )
+        else:
+            weights = np.ones(len(ages_train_dataframe))
+
+
+
         indexes_of_persons_in_each_cluster = self.indexes_of_persons_of_each_cluster(labels)
 
         dictionary_of_biological_age_for_each_cluster = {}
@@ -537,9 +606,11 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
 
             for person_index in persons_indexes_in_cluster:
 
-                summ += ages_train_dataframe[person_index]
+                #summ += ages_train_dataframe[person_index]
+                summ += ages_train_dataframe[person_index]*weights[person_index]
 
-            summ = summ / len(persons_indexes_in_cluster)
+            #summ = summ / len(persons_indexes_in_cluster)
+            summ = summ / weights.sum()
 
             dictionary_of_biological_age_for_each_cluster[cluster_number] = summ
 
@@ -974,7 +1045,8 @@ class MSTClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         self.X = np.asarray(X)
         #self.ages = np.asarray(ages)
         self.ages = ages
-        # 1️⃣ MST
+        # 1 MST
+        """
         #dist_matrix = cdist(self.X, self.X)
         #mst_sparse = minimum_spanning_tree(dist_matrix)
 
@@ -982,8 +1054,8 @@ class MSTClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         #!!!self.cluster_graph = nx.from_scipy_sparse_array(cluster_graph)
 
         #print(self.mst_graph)
-        #print(self.cluster_graph)
-        # 2️⃣ якорь (минимальный возраст)
+        #print(self.cluster_graph)"""
+        # 2 якорь (минимальный возраст)
         self.labels = labels
 
         self.roots = {}
@@ -1022,12 +1094,12 @@ class MSTClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
 
         for cluster in self.subgraphs.keys():
 
-            # 3️⃣ геодезические расстояния
+            # 3 геодезические расстояния
             self.geodesic_clusters[cluster] = nx.single_source_dijkstra_path_length(
                 self.subgraphs[cluster], self.roots[cluster], weight="weight"
             )
 
-            # 4️⃣ нормализация геодезики → возраст
+            # 4 нормализация геодезики → возраст
             g_vals[cluster] = np.array(list(self.geodesic_clusters[cluster].values()))
             a_vals[cluster] = self.ages[list(self.geodesic_clusters[cluster].keys())]
 
@@ -1076,13 +1148,13 @@ class MSTClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
             labels = np.array(list(geo_candidates.keys()))
             values = np.array(list(geo_candidates.values()))
 
-            # 1️⃣ медиана по значениям
+            # 1 медиана по значениям
             g_final = np.median(values)
 
-            # 2️⃣ индекс значения, ближайшего к медиане
+            # 2 индекс значения, ближайшего к медиане
             idx = np.argmin(np.abs(values - g_final))
 
-            # 3️⃣ соответствующий ключ
+            # 3 соответствующий ключ
             label_median = labels[idx]
 
             preds.append(self._geo_to_age(g_final, label_median))
@@ -1211,18 +1283,20 @@ def find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_fe
             )),
             ("age_keeper", ak.AgeKeeper(age_col="age")),
             ("scaler", StandardScaler()),
-            ("cluster", ca.KMeansClusterer(n_clusters=num_clusters, random_state=42))
+            ("cluster", ca.KMeansClusterer(n_clusters=num_clusters, is_weighted=False, random_state=42))
         ])
 
-        # 1️⃣ обучаем pipeline
-        pipeline.fit(X_train_with_ages)
+        # 1 обучаем pipeline
+        # 1 обучаем pipeline
+        age = X_train_with_ages["age"]
+        pipeline.fit(X_train_with_ages, age)
 
-        # 2️⃣ transform train (без cluster)
+        # 2 transform train (без cluster)
         X_train_transformed = pipeline[:-1].transform(X_train_with_ages)
 
         clusterer = pipeline.named_steps["cluster"]
 
-        # 3️⃣ labels train
+        # 3 labels train
         centers = clusterer.cluster_centers_
         labels = clusterer.labels_
 
@@ -1250,7 +1324,7 @@ def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages
     clusters_number, best_silhouette = find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_features=number_of_high_correlation_features, X_train_with_ages=X_train_with_ages,
         min_num_of_clusters = 2, max_num_of_clusters = 30, is_complete_case=is_complete_case_correlation, fold=fold)
 
-    pipeline = Pipeline(steps=[
+    pipeline_weighted = Pipeline(steps=[
         ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman", is_complete_case=is_complete_case_correlation, fold=fold)),
         ("age_imputer", abi.AgeBinImputer(
             age_col="age",
@@ -1258,20 +1332,32 @@ def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages
         )),
         ("age_keeper", ak.AgeKeeper(age_col="age")),
         ("scaler", StandardScaler()),
-        ("cluster", ca.KMeansClusterer(n_clusters=clusters_number, random_state=42))
+        ("cluster", ca.KMeansClusterer(n_clusters=clusters_number, is_weighted=True, random_state=42))
     ])
 
-    # 1️⃣ обучаем pipeline
+    pipeline = Pipeline(steps=[
+        ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman",
+                                                 is_complete_case=is_complete_case_correlation, fold=fold)),
+        ("age_imputer", abi.AgeBinImputer(
+            age_col="age",
+            bin_width=5
+        )),
+        ("age_keeper", ak.AgeKeeper(age_col="age")),
+        ("scaler", StandardScaler()),
+        ("cluster", ca.KMeansClusterer(n_clusters=clusters_number, is_weighted=False, random_state=42))
+    ])
 
-    pipeline.fit(X_train_with_ages)
+    # 1 обучаем pipeline
+    age = X_train_with_ages["age"]
+    pipeline.fit(X_train_with_ages, age)
 
 
-    # 2️⃣ transform train (без cluster)
+    # 2 transform train (без cluster)
     X_train_transformed = pipeline[:-1].transform(X_train_with_ages)
 
     clusterer = pipeline.named_steps["cluster"]
 
-    # 3️⃣ labels train
+    # ️3 labels train
     centers = clusterer.cluster_centers_
     labels = clusterer.labels_
 
@@ -1292,14 +1378,14 @@ def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages
 
 
     ##########################################################################################
-    # 5️⃣
+    # 5
     age_train = pipeline.named_steps["age_keeper"].get_age()
 
     X_test_transformed = pipeline[:-1].transform(X_test_with_ages)
 
     test_labels = clusterer.predict(X_test_transformed)
 
-    # 6️⃣ silhouette на test
+    # 6 silhouette на test
     test_silhouette_score = silhouette_score(X_test_transformed, test_labels)
 
     print("SILHOUETTE SCORES:")
@@ -1315,10 +1401,64 @@ def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages
     #Only after transform X_test_with_ages
     age_test = pipeline.named_steps["age_keeper"].get_age()
 
-    KMeansCBAEstimator = KMeansClusterBiologicalAgeEstimator()
+    KMeansCBAEstimator = KMeansClusterBiologicalAgeEstimator(is_weighted=True)
 
     KMeansCBAEstimator.fit(age_train, labels)
     predictions = KMeansCBAEstimator.predict(test_labels)
+    r2, mae, mse, corr = KMeansCBAEstimator.evaluate_on_test(predictions, age_test)
+
+    pipeline_weighted.fit(X_train_with_ages, age)
+    # 2 transform train (без cluster)
+    X_train_transformed_weighted = pipeline_weighted[:-1].transform(X_train_with_ages)
+
+    clusterer_weighted = pipeline_weighted.named_steps["cluster"]
+
+    # ️3 labels train
+    centers_weighted = clusterer.cluster_centers_
+    labels_weighted = clusterer.labels_
+
+    print("TRAIN ROWS: {0}".format(X_train_transformed.shape[0]))
+    """
+        if validation == ds.Validation.simple:
+            clusters_number = KMeansCBAEstimator.input_interface()
+            KMeansCBAEstimator.n_clusters = clusters_number
+        else:
+            pass
+    """
+    """
+                self.clustering_interface = ci.ClusteringInterface()
+
+                self.ClAnalysis.elbow(train_data_scaled, range(1, 11))
+
+            """
+
+    ##########################################################################################
+    # 5
+    age_train = pipeline_weighted.named_steps["age_keeper"].get_age()
+
+    X_test_transformed = pipeline_weighted[:-1].transform(X_test_with_ages)
+
+    test_labels_weighted = clusterer.predict(X_test_transformed)
+
+    # 6 silhouette на test
+    #test_silhouette_score = silhouette_score(X_test_transformed, test_labels)
+
+    #print("SILHOUETTE SCORES:")
+    #print("Sihouette score for train dataset: {0}".format(best_silhouette))
+    #print("Sihouette score for test dataset: {0}".format(test_silhouette_score))
+    """
+
+           print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
+
+           """
+
+    # Only after transform X_test_with_ages
+    age_test = pipeline_weighted.named_steps["age_keeper"].get_age()
+
+    KMeansCBAEstimator_weighted = KMeansClusterBiologicalAgeEstimator(is_weighted=False)
+
+    KMeansCBAEstimator_weighted.fit(age_train, labels)
+    predictions_cluster_weighted = KMeansCBAEstimator.predict(test_labels)
     r2, mae, mse, corr = KMeansCBAEstimator.evaluate_on_test(predictions, age_test)
 
     if calculate_shap:
@@ -1737,205 +1877,218 @@ def pipeline_cycle_mst(number_of_high_correlation_features, X_train_with_ages, X
     corr_list = []
     preds = []
     cutoff_scales = [0.01, 0.1, 0.5, 1]
-    if fold_plot == fold or fold_plot == "All":  # 3
+     # 3
 
-        for cutoff_scale in cutoff_scales:
-            pipeline_mst = Pipeline(steps=[
-                ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman",
-                                                         is_complete_case=is_complete_case_correlation, fold=fold)),
+    for cutoff_scale in cutoff_scales:
+        pipeline_mst = Pipeline(steps=[
+            ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman",
+                                                     is_complete_case=is_complete_case_correlation, fold=fold)),
 
-                ("age_imputer", abi.AgeBinImputer(
-                    age_col="age",
-                    # features=features,
-                    bin_width=5
-                )),
-                ("age_keeper", ak.AgeKeeper(age_col="age")),
-                ("scaler", StandardScaler()),
-                ("cluster", ca.MSTClusterer(cutoff_scale=cutoff_scale, k_edges=1, approximate=False))
-            ])
+            ("age_imputer", abi.AgeBinImputer(
+                age_col="age",
+                # features=features,
+                bin_width=5
+            )),
+            ("age_keeper", ak.AgeKeeper(age_col="age")),
+            ("scaler", StandardScaler()),
+            ("cluster", ca.MSTClusterer(cutoff_scale=cutoff_scale, k_edges=1, approximate=False))
+        ])
 
-            # Так правильно.
-            preprocess = pipeline_mst[:-1]
+        # Так правильно.
+        preprocess = pipeline_mst[:-1]
 
-            clusterer = pipeline_mst[-1]
-            # 1️⃣ обучаем pipeline
-            preprocess.fit(X_train_with_ages)
+        clusterer = pipeline_mst[-1]
+        # 1️⃣ обучаем pipeline
+        preprocess.fit(X_train_with_ages)
 
-            # 2️⃣ transform train (без cluster)
-            X_train_transformed = preprocess.transform(X_train_with_ages)
+        # 2️⃣ transform train (без cluster)
+        X_train_transformed = preprocess.transform(X_train_with_ages)
 
-            #!!!! Must be fitted separately
-            clusterer.fit(X_train_transformed)
+        #!!!! Must be fitted separately
+        clusterer.fit(X_train_transformed)
 
-            # 3️⃣ labels train
-            labels = clusterer.labels_
+        # 3️⃣ labels train
+        labels = clusterer.labels_
 
-            """
-            if validation == ds.Validation.simple:
-                clusters_number = KMeansCBAEstimator.input_interface()
-                KMeansCBAEstimator.n_clusters = clusters_number
-            else:
-                pass
-            """
+        """
+        if validation == ds.Validation.simple:
+            clusters_number = KMeansCBAEstimator.input_interface()
+            KMeansCBAEstimator.n_clusters = clusters_number
+        else:
+            pass
+        """
 
-            biomarker_columns = X_train_with_ages.drop(columns=["age"]).columns
+        biomarker_columns = X_train_with_ages.drop(columns=["age"]).columns
 
+        with_reduction = False
+        if X_train_transformed.shape[1] == 3:
+            n_components = 3
             with_reduction = False
-            if X_train_transformed.shape[1] == 3:
-                n_components = 3
-                with_reduction = False
-            elif X_train_transformed.shape[1] == 2:
-                n_components = 2
-                with_reduction = False
-            elif X_train_transformed.shape[1] >= 4:
-                n_components = 3
-                with_reduction = True
-
+        elif X_train_transformed.shape[1] == 2:
+            n_components = 2
+            with_reduction = False
+        elif X_train_transformed.shape[1] >= 4:
+            n_components = 3
+            with_reduction = True
+        if fold_plot == fold or fold_plot == "All":
             # 4️⃣ PCA (ТОЛЬКО для визуализации) #######################################################
-            title = f"Train data (PCA, 3D)"
+            title1 = f"Train data (PCA, 3D)"
             visualizer = pc.Visualizer(n_components=n_components, with_reduction=with_reduction, columns=biomarker_columns, language=language, plot_every_n_folds=1, visualizer_type=VisualizerType.PCA)
-            #pca_visualizer = tsne.TSNEVisualizer(n_components=3, plot_every_n_folds=1)
 
             visualizer.fit(clusterer.model_.X_fit_)
-            visualizer.plot_reduction(clusterer.model_.X_fit_, title=title)
+            visualizer.plot_reduction(clusterer.model_.X_fit_, y=None, title=title1, gradient=False)
 
-            pca_visualizer2 = pc.Visualizer(n_components=n_components, with_reduction=with_reduction, columns=biomarker_columns, language=language, plot_every_n_folds=1, visualizer_type=VisualizerType.PCA)
-            pca_visualizer2.fit(clusterer.model_.X_fit_)
+            title2 = f"Train data (t-SNE, 3D)"
+            tsne_visualizer = pc.Visualizer(n_components=n_components, with_reduction=with_reduction, columns=biomarker_columns, language=language, plot_every_n_folds=1, visualizer_type=VisualizerType.TSNE)
 
-            pca_visualizer2.plot_mst(clusterer.model_)
+            tsne_visualizer.fit(clusterer.model_.X_fit_)
+            tsne_visualizer.plot_reduction(clusterer.model_.X_fit_, y=None, title=title2, gradient=False)
+
+            visualizer2 = pc.Visualizer(n_components=n_components, with_reduction=with_reduction, columns=biomarker_columns, language=language, plot_every_n_folds=1, visualizer_type=VisualizerType.PCA)
+            visualizer2.fit(clusterer.model_.X_fit_)
+
+            visualizer2.plot_mst(clusterer.model_)
+
+            tsne_visualizer2 = pc.Visualizer(n_components=n_components, with_reduction=with_reduction,
+                                        columns=biomarker_columns, language=language, plot_every_n_folds=1,
+                                        visualizer_type=VisualizerType.TSNE)
+            tsne_visualizer2.fit(clusterer.model_.X_fit_)
+
+            tsne_visualizer2.plot_mst(clusterer.model_)
             # pca = pca_complex.plot_pca(train_data_scaled, u, centers, False, None, False)
 
-            ##########################################################################################
 
-            #!!!
-            MSTCBAEstimator = MSTClusterBiologicalAgeEstimator()
+        ##########################################################################################
 
-            # train_age
-            age_train = pipeline_mst.named_steps["age_keeper"].get_age()
+        #!!!
+        MSTCBAEstimator = MSTClusterBiologicalAgeEstimator()
 
-            X_test_transformed = pipeline_mst[:-1].transform(X_test_with_ages)
-            # Only after transform X_test_with_ages
-            age_test = pipeline_mst.named_steps["age_keeper"].get_age()
+        # train_age
+        age_train = pipeline_mst.named_steps["age_keeper"].get_age()
 
-            MSTCBAEstimator.fit(clusterer.subgraphs, labels, X_train_transformed, age_train)
+        X_test_transformed = pipeline_mst[:-1].transform(X_test_with_ages)
+        # Only after transform X_test_with_ages
+        age_test = pipeline_mst.named_steps["age_keeper"].get_age()
 
-
-            #!!!
-            edges = clusterer.predict(X_test_transformed)
-            #!!!
-            predictions = MSTCBAEstimator.predict(edges)
-            #!!!
-
-            print("\nCutoff_scale: {0}\n".format(cutoff_scale))
+        MSTCBAEstimator.fit(clusterer.subgraphs, labels, X_train_transformed, age_train)
 
 
+        #!!!
+        edges = clusterer.predict(X_test_transformed)
+        #!!!
+        predictions = MSTCBAEstimator.predict(edges)
+        #!!!
 
-            r2, mae, mse, corr = MSTCBAEstimator.evaluate_on_test(predictions, age_test)
-
-            r2_list.append(r2)
-            mae_list.append(mae)
-            mse_list.append(mse)
-            corr_list.append(corr)
-            preds.append(predictions)
-
-        print(r2_list)
-        print(mae_list)
-        print(mse_list)
-        print(corr_list)
-        print(preds)
-        best_index = np.argmin(mae_list)
-
-        def full_predict(X_raw):
-
-            #X_raw: numpy array или DataFrame исходных признаков (БЕЗ возраста)
-            #return: biological age predictions
-
-
-            # 2️⃣ transform train (без cluster)
-            X_transformed = (pipeline_mst[:-1].
-                             transform(X_raw))
-
-            # clusterer = pipeline.named_steps["cluster"]
-
-            # 3️⃣ labels train
-            # centers = clusterer.cluster_centers_
-            # labels = clusterer.labels_
-
-            # X_test_transformed = pipeline[:-1].transform(X_test_with_ages)
-
-            edges = clusterer.predict(X_transformed)
-
-            # 6️⃣ silhouette на test
-            # test_silhouette_score = silhouette_score(X_test_transformed, test_labels)
-
-            predictions = MSTCBAEstimator.predict(edges)
-
-            return predictions
-
-        """
-        import shap
-    
-        # explainer = shap.KernelExplainer(
-        #    full_predict,
-        #    X_train_with_ages
-        # )
-        masker = shap.maskers.Independent(X_train_with_ages)
-    
-        explainer = shap.Explainer(
-            full_predict,
-            masker,
-            feature_names=X_train_with_ages.columns
-        )
-    
-        shap_values = explainer(X_test_with_ages)
-        # shap.plots.waterfall(shap_values[0])
-    
-        correlations = pipeline.named_steps["corr_select"].get_correlations()
-        cols = [c for c in shap_values.feature_names if c in correlations]
-    
-        plot_shap(shap_values, cols)
-        """
+        print("\nCutoff_scale: {0}\n".format(cutoff_scale))
 
 
 
+        r2, mae, mse, corr = MSTCBAEstimator.evaluate_on_test(predictions, age_test)
+
+        r2_list.append(r2)
+        mae_list.append(mae)
+        mse_list.append(mse)
+        corr_list.append(corr)
+        preds.append(predictions)
+
+    print(r2_list)
+    print(mae_list)
+    print(mse_list)
+    print(corr_list)
+    print(preds)
+    best_index = np.argmin(mae_list)
+
+    def full_predict(X_raw):
+
+        #X_raw: numpy array или DataFrame исходных признаков (БЕЗ возраста)
+        #return: biological age predictions
 
 
-        """
-        if len(test_labels) ==
-        len(test_labels_handle):
-            print("Equals!")
-            for i in range(0, len(test_labels), 1):
-                if test_labels[i] != test_labels_handle[i]:
-                    print("Not equals")
-                    break
-        """
-        # KMeansCBAEstimator.predict()
+        # 2️⃣ transform train (без cluster)
+        X_transformed = (pipeline_mst[:-1].
+                         transform(X_raw))
 
-        # train_labels = pipeline[-1].predict(X_train_transformed)
+        # clusterer = pipeline.named_steps["cluster"]
 
+        # 3️⃣ labels train
+        # centers = clusterer.cluster_centers_
+        # labels = clusterer.labels_
 
-        # 5️⃣ 3D plot
+        # X_test_transformed = pipeline[:-1].transform(X_test_with_ages)
 
+        edges = clusterer.predict(X_transformed)
 
         # 6️⃣ silhouette на test
-        # labels = pipeline.predict(test_df)
+        # test_silhouette_score = silhouette_score(X_test_transformed, test_labels)
 
-        """
-        score = silhouette_score(X_test_transformed, test_labels)
-        scores.append(score)
-    
-        print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
-        """
+        predictions = MSTCBAEstimator.predict(edges)
 
-        print("Best cutoff_scale {0}".format(cutoff_scales[best_index]))
-        r2 = r2_list[best_index]
-        mae = mae_list[best_index]
-        mse = mse_list[best_index]
-        corr = corr_list[best_index]
-        preds = preds[best_index]
-        #!!!
-        return r2, mae, mse, corr, predictions
-    return None
+        return predictions
+
+    """
+    import shap
+
+    # explainer = shap.KernelExplainer(
+    #    full_predict,
+    #    X_train_with_ages
+    # )
+    masker = shap.maskers.Independent(X_train_with_ages)
+
+    explainer = shap.Explainer(
+        full_predict,
+        masker,
+        feature_names=X_train_with_ages.columns
+    )
+
+    shap_values = explainer(X_test_with_ages)
+    # shap.plots.waterfall(shap_values[0])
+
+    correlations = pipeline.named_steps["corr_select"].get_correlations()
+    cols = [c for c in shap_values.feature_names if c in correlations]
+
+    plot_shap(shap_values, cols)
+    """
+
+
+
+
+
+    """
+    if len(test_labels) ==
+    len(test_labels_handle):
+        print("Equals!")
+        for i in range(0, len(test_labels), 1):
+            if test_labels[i] != test_labels_handle[i]:
+                print("Not equals")
+                break
+    """
+    # KMeansCBAEstimator.predict()
+
+    # train_labels = pipeline[-1].predict(X_train_transformed)
+
+
+    # 5️⃣ 3D plot
+
+
+    # 6️⃣ silhouette на test
+    # labels = pipeline.predict(test_df)
+
+    """
+    score = silhouette_score(X_test_transformed, test_labels)
+    scores.append(score)
+
+    print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
+    """
+
+    print("Best cutoff_scale {0}".format(cutoff_scales[best_index]))
+    r2 = r2_list[best_index]
+    mae = mae_list[best_index]
+    mse = mse_list[best_index]
+    corr = corr_list[best_index]
+    preds = preds[best_index]
+    #!!!
+    return r2, mae, mse, corr, predictions
+    #return None
 
 def pipeline_cycle_gmdh(X_train_with_ages, X_test_with_ages, validation, fold="Simple"):
     pipeline_gmdh = Pipeline(steps=[
@@ -2109,7 +2262,7 @@ def pipeline_cycle_nearest_vector(X_train_with_ages, X_test_with_ages, validatio
 
 if __name__ == '__main__':
 
-    provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold = cs.case_3() #3   8
+    provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold = cs.case_4() #3   8
 
 
 
@@ -2124,7 +2277,7 @@ if __name__ == '__main__':
     #dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=8, imputing_method=di.ImputingMethod.mean)
     #fe.create_filled(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=6, imputing_method=di.ImputingMethod.mean)
 
-    valid = ds.Validation.both  #Correlation table for validation both and MachineLearningType.only_correlation_info for this number of high correl is not important
+    valid = ds.Validation.simple  #Correlation table for validation both and MachineLearningType.only_correlation_info for this number of high correl is not important
     machine_learning_type = MachineLearningType.k_means_clustering
     #splitter = ds.DatasetSplitter(validation=valid)
     #folds = splitter.split(dataframe, RANDOM_STATE=42, bin_left_bound=15, bin_right_bound=95)
@@ -2166,7 +2319,7 @@ if __name__ == '__main__':
 
     bin_width = 5
     age_min = 15
-    age_max = 95
+    age_max = 95 #See in MAE estimator of kmeans
     c_means_m = 2.0
 
     #features = dataframe.columns.tolist()
@@ -2218,6 +2371,11 @@ if __name__ == '__main__':
             ############################################################################################################
 
             test_X_Y = pd.concat([ages_test, X_test], axis=1)               #X test with ages
+
+            train_X_Y = train_X_Y.sort_index()
+            train_X_Y.reset_index(drop=True, inplace=True)
+            test_X_Y = test_X_Y.sort_index()
+            test_X_Y.reset_index(drop=True, inplace=True)
 
             print("TRAIN ROWS BEFORE PIPELINE (CORRELATION SELECTOR) AFTER OUTLIERS REMOVER: {0}".format(train_X_Y.shape[0]))
 

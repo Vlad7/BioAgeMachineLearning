@@ -17,8 +17,8 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
         self.k = k
         self.method = method
 
-    def fit(self, X, y):
         # Удаляем строки с NaN
+    def fit(self, X, y):
         #mask = ~np.isnan(X).any(axis=1)
         #X_clean = X[mask]
         #y_clean = y[mask]
