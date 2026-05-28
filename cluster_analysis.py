@@ -54,7 +54,7 @@ class KMeansClusterer(BaseEstimator, ClusterMixin):
         if self.is_weighted:
             import pandas as pd
             # Наприклад age bins
-            age_bins = pd.cut(y, bins=range(15, 100, 5))
+            age_bins = pd.cut(y, bins=range(15, 100, 5), include_lowest=True, right=False)
 
             # Ваги: рідкісні вікові групи важливіші
             weights = compute_sample_weight(

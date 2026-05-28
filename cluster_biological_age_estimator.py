@@ -252,7 +252,32 @@ class BaseClusterBiologicalAgeEstimator:
         raise NotImplementedError
 
 
+    def plot_age_vs_residuals(self, test_ages, residuals):
+        plt.scatter(test_ages, residuals)
 
+        plt.axhline(0)
+
+        plt.xlabel("Chronological age")
+        plt.ylabel("Residuals")
+
+        plt.show()
+
+    def plot_midle_age_of_bin_vs_MAE(self, age_centers, MAEs):
+        fig, ax = plt.subplots()
+
+        ax.plot(age_centers, MAEs, marker='o')
+
+        ax.set_xlabel("Age")
+        ax.set_ylabel("MAE")
+
+        ax.set_xlim([age_centers.min() - 5, age_centers.max() + 5])
+        ax.set_ylim([0, MAEs.max() + 1])
+
+        ax.set_title("MAE across age bins")
+
+        ax.grid(True)
+
+        plt.show()
 
     def evaluate_on_test(self, predictions, test_ages, return_preds=False):
         """
@@ -296,7 +321,7 @@ class BaseClusterBiologicalAgeEstimator:
         mae = np.mean(errors)
         mse = np.mean(errors ** 2)
 
-
+        ### MAE and bias per age range
         from sklearn.metrics import mean_absolute_error
 
         # true age
@@ -331,11 +356,14 @@ class BaseClusterBiologicalAgeEstimator:
 
                 bias = np.mean(group["PredAge"]-group["TestAge"])
 
+                center = (age_bin.left + age_bin.right) / 2
                 results.append({
-                    "AgeBin": str(age_bin),
+                    "AgeBin": age_bin,
+                    "AgeBinCenter": center,
                     "MAE": mae,
                     "Bias": bias,
                     "N": len(group)
+
                 })
 
         results_df = pd.DataFrame(results)
@@ -344,6 +372,39 @@ class BaseClusterBiologicalAgeEstimator:
         print(results_df)
 
 
+        self.plot_midle_age_of_bin_vs_MAE(results_df["AgeBinCenter"], results_df["MAE"])
+
+
+        ### Residuals vs age_test ###################################################
+
+        residuals = predictions - test_ages
+
+        corr = np.corrcoef(
+            test_ages,
+            residuals
+        )[0, 1]
+
+        print("Correlation between age_test and residuals: " + str(corr))
+
+        self.plot_age_vs_residuals(test_ages, residuals)
+
+        ###############################################################################
+
+        """
+        import re
+        numbers = re.split(',[]()', "[12, 14)")
+        print(numbers)
+        for index, row in results_df.iterrows():
+            print(index, row['AgeBin'])
+            ageBin = row["AgeBin"]
+            numbers = re.split(',[]()', ageBin)
+            print(numbers)
+            left = numbers[0]
+            right = numbers[1]
+            print(left)
+            print(right)
+        """
+        ##########################################################################
 
 
         distribution_normality_check = True
@@ -582,7 +643,8 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         if self.is_weighted:
             import pandas as pd
             # Наприклад age bins
-            age_bins = pd.cut(ages_train_dataframe, bins=range(15, 100, 5))
+
+            age_bins = pd.cut(ages_train_dataframe, bins=range(15, 100, 5), include_lowest=True, right=False)
 
             # Ваги: рідкісні вікові групи важливіші
             weights = compute_sample_weight(
@@ -594,25 +656,36 @@ class KMeansClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
 
 
 
+
         indexes_of_persons_in_each_cluster = self.indexes_of_persons_of_each_cluster(labels)
 
         dictionary_of_biological_age_for_each_cluster = {}
 
         for cluster_number in indexes_of_persons_in_each_cluster.keys():
 
-            summ = 0
+            #summ = 0
+
+            weighted_sum = 0
+            weight_sum = 0
 
             persons_indexes_in_cluster = indexes_of_persons_in_each_cluster[cluster_number]
 
             for person_index in persons_indexes_in_cluster:
 
                 #summ += ages_train_dataframe[person_index]
-                summ += ages_train_dataframe[person_index]*weights[person_index]
+                #summ += ages_train_dataframe[person_index]*weights[person_index]
+                age=ages_train_dataframe[person_index]
+                w = weights[person_index]
+
+                weighted_sum += w * age
+                weight_sum += w
 
             #summ = summ / len(persons_indexes_in_cluster)
-            summ = summ / weights.sum()
+            #summ = summ / weights.sum()
+            cluster_bio_age = weighted_sum / weight_sum
+            dictionary_of_biological_age_for_each_cluster[cluster_number] = cluster_bio_age
 
-            dictionary_of_biological_age_for_each_cluster[cluster_number] = summ
+            #dictionary_of_biological_age_for_each_cluster[cluster_number] = summ
 
         return dictionary_of_biological_age_for_each_cluster
 
@@ -1320,38 +1393,22 @@ def find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_fe
 
 
 
-def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold="Simple", language="english", calculate_shap=True):
-    clusters_number, best_silhouette = find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_features=number_of_high_correlation_features, X_train_with_ages=X_train_with_ages,
-        min_num_of_clusters = 2, max_num_of_clusters = 30, is_complete_case=is_complete_case_correlation, fold=fold)
-
-    pipeline_weighted = Pipeline(steps=[
-        ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman", is_complete_case=is_complete_case_correlation, fold=fold)),
-        ("age_imputer", abi.AgeBinImputer(
-            age_col="age",
-            bin_width=5
-        )),
-        ("age_keeper", ak.AgeKeeper(age_col="age")),
-        ("scaler", StandardScaler()),
-        ("cluster", ca.KMeansClusterer(n_clusters=clusters_number, is_weighted=True, random_state=42))
-    ])
+def one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold, num_of_clusters, is_cluster_weighted, is_estimator_weighted):
+    age = X_train_with_ages["age"]
 
     pipeline = Pipeline(steps=[
-        ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman",
-                                                 is_complete_case=is_complete_case_correlation, fold=fold)),
-        ("age_imputer", abi.AgeBinImputer(
-            age_col="age",
-            bin_width=5
-        )),
-        ("age_keeper", ak.AgeKeeper(age_col="age")),
-        ("scaler", StandardScaler()),
-        ("cluster", ca.KMeansClusterer(n_clusters=clusters_number, is_weighted=False, random_state=42))
-    ])
+            ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman",
+                                                     is_complete_case=is_complete_case_correlation, fold=fold)),
+            ("age_imputer", abi.AgeBinImputer(
+                age_col="age",
+                bin_width=5
+            )),
+            ("age_keeper", ak.AgeKeeper(age_col="age")),
+            ("scaler", StandardScaler()),
+            ("cluster", ca.KMeansClusterer(n_clusters=num_of_clusters, is_weighted=is_cluster_weighted, random_state=42))
+        ])
 
-    # 1 обучаем pipeline
-    age = X_train_with_ages["age"]
     pipeline.fit(X_train_with_ages, age)
-
-
     # 2 transform train (без cluster)
     X_train_transformed = pipeline[:-1].transform(X_train_with_ages)
 
@@ -1376,7 +1433,6 @@ def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages
 
             """
 
-
     ##########################################################################################
     # 5
     age_train = pipeline.named_steps["age_keeper"].get_age()
@@ -1386,66 +1442,11 @@ def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages
     test_labels = clusterer.predict(X_test_transformed)
 
     # 6 silhouette на test
-    test_silhouette_score = silhouette_score(X_test_transformed, test_labels)
+    # test_silhouette_score = silhouette_score(X_test_transformed, test_labels)
 
-    print("SILHOUETTE SCORES:")
-    print("Sihouette score for train dataset: {0}".format(best_silhouette))
-    print("Sihouette score for test dataset: {0}".format(test_silhouette_score))
-    """
-
-           print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
-            
-           """
-
-
-    #Only after transform X_test_with_ages
-    age_test = pipeline.named_steps["age_keeper"].get_age()
-
-    KMeansCBAEstimator = KMeansClusterBiologicalAgeEstimator(is_weighted=True)
-
-    KMeansCBAEstimator.fit(age_train, labels)
-    predictions = KMeansCBAEstimator.predict(test_labels)
-    r2, mae, mse, corr = KMeansCBAEstimator.evaluate_on_test(predictions, age_test)
-
-    pipeline_weighted.fit(X_train_with_ages, age)
-    # 2 transform train (без cluster)
-    X_train_transformed_weighted = pipeline_weighted[:-1].transform(X_train_with_ages)
-
-    clusterer_weighted = pipeline_weighted.named_steps["cluster"]
-
-    # ️3 labels train
-    centers_weighted = clusterer.cluster_centers_
-    labels_weighted = clusterer.labels_
-
-    print("TRAIN ROWS: {0}".format(X_train_transformed.shape[0]))
-    """
-        if validation == ds.Validation.simple:
-            clusters_number = KMeansCBAEstimator.input_interface()
-            KMeansCBAEstimator.n_clusters = clusters_number
-        else:
-            pass
-    """
-    """
-                self.clustering_interface = ci.ClusteringInterface()
-
-                self.ClAnalysis.elbow(train_data_scaled, range(1, 11))
-
-            """
-
-    ##########################################################################################
-    # 5
-    age_train = pipeline_weighted.named_steps["age_keeper"].get_age()
-
-    X_test_transformed = pipeline_weighted[:-1].transform(X_test_with_ages)
-
-    test_labels_weighted = clusterer.predict(X_test_transformed)
-
-    # 6 silhouette на test
-    #test_silhouette_score = silhouette_score(X_test_transformed, test_labels)
-
-    #print("SILHOUETTE SCORES:")
-    #print("Sihouette score for train dataset: {0}".format(best_silhouette))
-    #print("Sihouette score for test dataset: {0}".format(test_silhouette_score))
+    # print("SILHOUETTE SCORES:")
+    # print("Sihouette score for train dataset: {0}".format(best_silhouette))
+    # print("Sihouette score for test dataset: {0}".format(test_silhouette_score))
     """
 
            print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
@@ -1453,13 +1454,41 @@ def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages
            """
 
     # Only after transform X_test_with_ages
-    age_test = pipeline_weighted.named_steps["age_keeper"].get_age()
+    age_test = pipeline.named_steps["age_keeper"].get_age()
 
-    KMeansCBAEstimator_weighted = KMeansClusterBiologicalAgeEstimator(is_weighted=False)
+    KMeansCBAEstimator = KMeansClusterBiologicalAgeEstimator(is_weighted=is_estimator_weighted)
 
-    KMeansCBAEstimator_weighted.fit(age_train, labels)
-    predictions_cluster_weighted = KMeansCBAEstimator.predict(test_labels)
+    KMeansCBAEstimator.fit(age_train, labels)
+    predictions = KMeansCBAEstimator.predict(test_labels)
+
+    # 6 silhouette на test
+    test_silhouette_score = silhouette_score(X_test_transformed, test_labels)
+
+
+
+
     r2, mae, mse, corr = KMeansCBAEstimator.evaluate_on_test(predictions, age_test)
+
+    return test_silhouette_score, r2, mae, mse, corr, predictions, age_test, pipeline, clusterer, KMeansCBAEstimator, X_train_transformed, labels 
+
+def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold="Simple", language="english", calculate_shap=True):
+    clusters_number, best_silhouette = find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_features=number_of_high_correlation_features, X_train_with_ages=X_train_with_ages,
+        min_num_of_clusters = 2, max_num_of_clusters = 30, is_complete_case=is_complete_case_correlation, fold=fold)
+
+    is_clusterer_weighted = False
+    is_estimator_weighted = False
+
+    test_silhouette_score, r2, mae, mse, corr, predictions, age_test, pipeline, clusterer, KMeansCBAEstimator, X_train_transformed, labels = one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold, clusters_number, is_clusterer_weighted, is_estimator_weighted)
+
+    print("SILHOUETTE SCORES:")
+    print("Sihouette score for train dataset: {0}".format(best_silhouette))
+    print("Sihouette score for test dataset: {0}".format(test_silhouette_score))
+    
+    data = {'cluster weighted': predictions, "estimator weighted": predictions, "age_test": age_test}
+
+    df = pd.DataFrame(data)
+    print(df)
+
 
     if calculate_shap:
         def full_predict(X_raw):
