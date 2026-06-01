@@ -8,7 +8,7 @@ complete_case_correlations = True
 #dataset_indexes = [1, 2, 3, 4, 5, 6, 7]
 #dataset_indexes = [5]
 #dataset_indexes = [14] #Plasma Fasting Glucose
-dataset_indexes = [17]
+dataset_indexes = [14]
 # Path to your downloaded NHANES .XPT file
 file_path ={"Demographic Variables and Sample Weights":'DEMO_L.xpt',
             "Albumin & Creatinine - Urine": 'ALB_CR_L.xpt',
@@ -227,6 +227,7 @@ for dataset_key in file_path.keys():
 
 keys = list(dataframes.keys())
 print(keys)
+print(dataframes["Demographic Variables and Sample Weights"]["RIDAGEYR"])
 
 
 dataframes_projection_columns = {}
@@ -237,12 +238,34 @@ for dataset_name in columns.keys():
         old_attr.append(attr)
 
     filtered = dataframes[dataset_name][old_attr]
-    filtered.replace([7777, 8888, 9999], pd.NA, inplace=True)
+    filtered.replace([7777, 8888, 9999], pd.NA, inplace=True)               #NHANES often uses codes like: 7777 = Refused, 8888 = Don’t know, 9999 = Missing
     dataframes_projection_columns[dataset_name] = filtered.rename(
         columns=columns[dataset_name])
 
+demographic = dataframes_projection_columns["Demographic Variables and Sample Weights"]
+#is_present = "80" in demographic["age"]
+# Extract 'age' and find raw integer indices where it contains '80'
+#mask = demographic.apply(lambda x: "80" in x.get("age", ""))
+#raw_indices = demographic[mask].index.tolist()
 
+#age_more_eighteenth = demographic["age"]=="80."
+#print("Demographics")
+#print(demographic["age"])
+
+mask = demographic["age"].astype(str).str.contains("80.0.", na=False)
+
+raw_indices = demographic[mask].index.tolist()
+
+print("Demographics")
+
+with pd.option_context('display.max_rows', None, 'display.max_columns', None):
+    print(demographic.loc[raw_indices, "age"])
 # Returns a new DataFrame with renamed columns
+
+
+
+
+
 
 df_merged=dataframes_projection_columns[keys[0]]
 #for i in range(1, len(keys)):

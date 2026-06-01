@@ -279,7 +279,7 @@ class BaseClusterBiologicalAgeEstimator:
 
         plt.show()
 
-    def evaluate_on_test(self, predictions, test_ages, return_preds=False):
+    def evaluate_on_test(self, predictions, test_ages, language, return_preds=False):
         """
         Посчитать MAE на тестовой выборке.
         test_X: array-like shape (N_test, F)
@@ -416,8 +416,16 @@ class BaseClusterBiologicalAgeEstimator:
 
             # For age column #################################################################
             stats.probplot(test_ages[mask], dist="norm", plot=plt)
-            plt.title("Test ages")
-            plt.ylabel(f"Test ages sample quantiles")
+
+            if self.language == "english":
+                plt.title("Test ages")
+                plt.ylabel(f"Test ages sample quantiles")
+                plt.xlabel("Theoretical quantiles")
+            elif self.language == "ukrainian":
+                plt.title("Віки тестової вибірки")
+                plt.ylabel(f"Квантилі віків тестової вибірки ")
+                plt.xlabel("Теоретичні квантилі")
+
             plt.show()
 
             stat, p = shapiro(test_ages[mask])  # Shapiro-Uilk test
@@ -426,8 +434,15 @@ class BaseClusterBiologicalAgeEstimator:
 
             # For age column #################################################################
             stats.probplot(preds[mask], dist="norm", plot=plt)
-            plt.title("Predicted ages")
-            plt.ylabel(f"Predicted ages sample quantiles")
+            if self.language == "english":
+                plt.title("Predicted ages")
+                plt.ylabel(f"Predicted ages sample quantiles")
+                plt.xlabel("Theoretical quantiles")
+            elif self.language == "ukrainian":
+                plt.title("Вибірка передбачених віків")
+                plt.ylabel(f"Квантилі вибірки передбачених віків")
+                plt.xlabel("Теоретичні квантилі")
+                
             plt.show()
 
             stat, p = shapiro(preds[mask])  # Shapiro-Uilk test
@@ -1333,14 +1348,14 @@ def bio_age_estimating(provider, version, type, sex, hcf):
 
     cbae = ClusterBiologicalAgeEstimator(dataframe)
 
-def get_correlations_info(train_X_Y, fold):
-    selector = cors.CorrelationSelector(distribution_normality_check=False, fold=fold, print_correlations=True, is_remove_multicolinearity=True)
+def get_correlations_info(train_X_Y, fold, language):
+    selector = cors.CorrelationSelector(distribution_normality_check=True, fold=fold, print_correlations=True, is_remove_multicolinearity=True, language=language)
     selector.fit(train_X_Y)
     result = selector.get_correlation_dictionary()
     return result
 
 
-def find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_features, X_train_with_ages, min_num_of_clusters, max_num_of_clusters, is_complete_case=False, fold="Simple"):
+def find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_features, X_train_with_ages, min_num_of_clusters, max_num_of_clusters, language, is_complete_case=False, fold="Simple"):
     """Function for finding number of clusters by the best silhouette score"""
 
 
@@ -1377,9 +1392,14 @@ def find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_fe
         silhouette_scores.append(silhouette_avg)
 
     plt.plot(range(min_num_of_clusters, max_num_of_clusters), silhouette_scores, marker='o')
-    plt.title('Silhouette Score vs. Number of Clusters')
-    plt.xlabel('Number of Clusters (k)')
-    plt.ylabel('Silhouette Score')
+    if language=="english":
+        plt.title('Silhouette Score vs. Number of Clusters')
+        plt.xlabel('Number of Clusters (k)')
+        plt.ylabel('Silhouette Score')
+    if language=="ukrainian":
+        plt.title('Силуетний коефіцієнт  vs. Кількість кластерів')
+        plt.xlabel('Кількість кластерів (k)')
+        plt.ylabel('Силуетний коефіцієнт')
     plt.grid(axis='x')
     plt.show()
 
@@ -1467,18 +1487,18 @@ def one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_age
 
 
 
-    r2, mae, mse, corr = KMeansCBAEstimator.evaluate_on_test(predictions, age_test)
+    r2, mae, mse, corr = KMeansCBAEstimator.evaluate_on_test(predictions, age_test, language)
 
     return test_silhouette_score, r2, mae, mse, corr, predictions, age_test, pipeline, clusterer, KMeansCBAEstimator, X_train_transformed, labels 
 
 def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold="Simple", language="english", calculate_shap=True):
     clusters_number, best_silhouette = find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_features=number_of_high_correlation_features, X_train_with_ages=X_train_with_ages,
-        min_num_of_clusters = 2, max_num_of_clusters = 30, is_complete_case=is_complete_case_correlation, fold=fold)
+        min_num_of_clusters = 2, max_num_of_clusters = 30,language=language, is_complete_case=is_complete_case_correlation, fold=fold)
 
     is_clusterer_weighted = False
     is_estimator_weighted = False
 
-    test_silhouette_score, r2, mae, mse, corr, predictions, age_test, pipeline, clusterer, KMeansCBAEstimator, X_train_transformed, labels = one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold, clusters_number, is_clusterer_weighted, is_estimator_weighted)
+    test_silhouette_score, r2, mae, mse, corr, predictions, age_test, pipeline, clusterer, KMeansCBAEstimator, X_train_transformed, labels = one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold, clusters_number, is_clusterer_weighted, is_estimator_weighted, language)
 
     print("SILHOUETTE SCORES:")
     print("Sihouette score for train dataset: {0}".format(best_silhouette))
@@ -1665,9 +1685,16 @@ def find_num_of_clusters_by_best_silhouette_сmeans(number_of_high_correlation_f
 
 
     plt.plot(range(min_num_of_clusters, max_num_of_clusters), silhouette_scores, marker='o')
-    plt.title('Fuzzy Silhouette Score vs. Number of Clusters')
-    plt.xlabel('Number of Clusters (k)')
-    plt.ylabel('Silhouette Score')
+    if language=="english":
+        plt.title('Fuzzy Silhouette Score vs. Number of Clusters')
+        plt.xlabel('Number of Clusters (k)')
+        plt.ylabel('Silhouette Score')
+    if language=="ukrainian":
+        plt.title('Нечіткий силуетний коефіцієнт  vs. Кількість кластерів')
+        plt.xlabel('Кількість кластерів (k)')
+        plt.ylabel('Силуетний коефіцієнт')
+
+
     plt.grid(axis='x')
     plt.show()
 
@@ -1677,7 +1704,9 @@ def find_num_of_clusters_by_best_silhouette_сmeans(number_of_high_correlation_f
 
     return clusters_number, silhouette_scores[arg_max_silhouette_socre]
 
-def pipeline_cycle_cmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold, calculate_shap, c_means_m):
+
+
+def pipeline_cycle_cmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold, language, calculate_shap, c_means_m):
     clusters_number, best_silhouette = find_num_of_clusters_by_best_silhouette_сmeans(number_of_high_correlation_features=number_of_high_correlation_features, X_train_with_ages=X_train_with_ages,
         min_num_of_clusters=2, max_num_of_clusters=30, c_means_m=c_means_m, is_complete_case=is_complete_case_correlation, fold=fold)
 
@@ -1773,7 +1802,7 @@ def pipeline_cycle_cmeans(number_of_high_correlation_features, X_train_with_ages
     predictions = CMeansCBAEstimator.predict(test_membership)
 
 
-    r2, mae, mse, corr = CMeansCBAEstimator.evaluate_on_test(predictions, age_test)
+    r2, mae, mse, corr = CMeansCBAEstimator.evaluate_on_test(predictions, age_test,language)
 
     fclust = importr('fclust')
 
@@ -2012,7 +2041,7 @@ def pipeline_cycle_mst(number_of_high_correlation_features, X_train_with_ages, X
 
 
 
-        r2, mae, mse, corr = MSTCBAEstimator.evaluate_on_test(predictions, age_test)
+        r2, mae, mse, corr = MSTCBAEstimator.evaluate_on_test(predictions, age_test, language)
 
         r2_list.append(r2)
         mae_list.append(mae)
@@ -2287,9 +2316,17 @@ def pipeline_cycle_nearest_vector(X_train_with_ages, X_test_with_ages, validatio
     return r2, mae, mse, corr, predictions
 
 
-
+def translate_dataframe_to_language(df, provider,version,type_, language):
+    if language == "ukrainian" and provider == di.Provider.GERONTOLOGY and version == di.GERONTOLOGY.NEW and type_ == di.DatasetType.Bones:
+        my_dict = dict(zip(features.gerontology_bones_all, features.gerontology_bones_all_ukrainian))
+        dataframe = df.rename(
+            columns=my_dict)
+        return dataframe
+    else:
+        return df
 
 if __name__ == '__main__':
+    language = "ukrainian"  # english ukrainian
 
     provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold = cs.case_4() #3   8
 
@@ -2302,12 +2339,14 @@ if __name__ == '__main__':
     calculate_only_fold_plot = False
     is_complete_case_correlation = True
     calculate_shap = False
-    language = "english"  # english ukrainian
+
+
+    dataframe = translate_dataframe_to_language(dataframe, provider,version,type_,language)
     #dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=8, imputing_method=di.ImputingMethod.mean)
     #fe.create_filled(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=6, imputing_method=di.ImputingMethod.mean)
 
     valid = ds.Validation.simple  #Correlation table for validation both and MachineLearningType.only_correlation_info for this number of high correl is not important
-    machine_learning_type = MachineLearningType.k_means_clustering
+    machine_learning_type = MachineLearningType.only_correlation_info
     #splitter = ds.DatasetSplitter(validation=valid)
     #folds = splitter.split(dataframe, RANDOM_STATE=42, bin_left_bound=15, bin_right_bound=95)
 
@@ -2417,7 +2456,7 @@ if __name__ == '__main__':
             print(r"Full rows train {0}, test {1}".format(count_train, count_test))
             """
             if machine_learning_type == MachineLearningType.only_correlation_info:
-                simple_corrs_dictionary = get_correlations_info(train_X_Y, fold="Simple")
+                simple_corrs_dictionary = get_correlations_info(train_X_Y, fold="Simple",language=language)
             if machine_learning_type == MachineLearningType.k_means_clustering:
                 pipeline_cycle_kmeans(number_of_high_correlation_features=number_of_high_correlation_features,
                                       X_train_with_ages=train_X_Y,

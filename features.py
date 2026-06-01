@@ -44,7 +44,18 @@ gerontology_bones_all=['BMI',
                     'TBS'
 ]
 
-
+# Gerontology bones all features (newest version) ukrainian language
+gerontology_bones_all_ukrainian=['ІМТ',
+                    'FRAX-всі',
+                    'FRAX-стегно',
+                    'Поперековий відділ хребта МЩКТ',    #'LS BMD'
+                    'Шийка правої стегнової кістки МЩКТ', #'RFN BMD'
+                    'Шийка лівої стегнової кістки МЩКТ', #'LFN BMD'
+                    'Проксимальний відділ правої стегнової кістки МЩКТ', #'BMD of RPPF'
+                    'Проксимальний відділ лівої стегнової кістки МЩКТ', #'BMD of LPPF'
+                    'Променева кістка 33% МЩКТ', #'R 33% BMD'
+                    'TBS'
+]
 
 print('Data was imported')
 

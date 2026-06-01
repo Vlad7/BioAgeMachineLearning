@@ -54,7 +54,7 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
 """
 
 class CorrelationSelector(BaseEstimator, TransformerMixin):
-    def __init__(self, k=None, method="spearman", age_col="age", is_complete_case=True, fold = "Simple", distribution_normality_check=False, print_correlations=True, multicolinearity_threshold=0.8, is_remove_multicolinearity=True):
+    def __init__(self, k=None, method="spearman", age_col="age", is_complete_case=True, fold = "Simple", distribution_normality_check=False, print_correlations=True, multicolinearity_threshold=0.8, is_remove_multicolinearity=True, language="english"):
         """
 
         :param k: кількість найвищих кореляцій біомаркерів, що відбираються. None, якщо всі.
@@ -75,6 +75,7 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
         self.print_correlations = print_correlations
         self.multicolinearity_threshold = multicolinearity_threshold
         self.is_remove_multicolinearity = is_remove_multicolinearity
+        self.language = language
 
 
     def qq_plots_biomarkers(self, df, biomarker_cols):
@@ -170,7 +171,10 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
             plt.figure(figsize=(10, 8))
             sns.set(font_scale=1.2)
             sns.heatmap(corr_matrix, annot=True, cmap='coolwarm', fmt=".2f", cbar=True)
-            plt.title('Correlation Matrix')
+            if self.language == "english":
+                plt.title('Correlation Matrix')
+            elif self.language == "ukrainian":
+                plt.title('Кореляційна матриця')
             plt.tight_layout()
             plt.show()
             #######################################################################################
@@ -183,9 +187,15 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
 
             # For age column #################################################################
             stats.probplot(age_clean, dist="norm", plot=plt)
-            plt.title(self.age_col,  fontsize=20)
-            plt.ylabel(f"{self.age_col} sample quantiles", fontsize=15)
-            plt.xlabel("Theoretical quantiles", fontsize=15)
+
+            if self.language == "english":
+                plt.title(self.age_col.upper(), fontsize=20)
+                plt.ylabel(f"{self.age_col} sample quantiles", fontsize=15)
+                plt.xlabel("Theoretical quantiles", fontsize=15)
+            elif self.language == "ukrainian":
+                plt.title("Вік", fontsize=20)
+                plt.ylabel(f"Квантилі вікової вибірки", fontsize=15)
+                plt.xlabel("Теоретичні квантилі", fontsize=15)
             plt.show()
 
             stat, p = shapiro(age_clean)  # Shapiro-Uilk test
@@ -217,8 +227,15 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
                     stat, p = shapiro(data)  #Shapiro-Uilk test
                     is_normal = True if p > 0.05 else False
                     stats.probplot(data, dist="norm", plot=plt) #Q-Q graphics
-                    plt.ylabel(f"{col} sample quantiles", fontsize=15)
-                    plt.xlabel("Theoretical quantiles", fontsize=15)
+
+                    if self.language == "english":
+                        plt.ylabel(f"{col} sample quantiles", fontsize=15)
+                        plt.xlabel("Theoretical quantiles", fontsize=15)
+                    elif self.language == "ukrainian":
+                        plt.ylabel(f"{col} квантилі вибірки", fontsize=15)
+                        plt.xlabel("Теоретичні квантилі", fontsize=15)
+
+
                     plt.title(col,  fontsize=20)
                     plt.show()
                     print(f'Column {col}, P-value: {p:.5e}, is_normal: {is_normal}')
