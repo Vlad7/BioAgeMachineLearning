@@ -221,6 +221,52 @@ NHANES_NHANES3_HDTrain_biochemistry_selected=[
     'totchol'
 ]
 
+# NHANES NHANES3_HDTrain biochemistry selected as in gerontology biochemistry new version
+NHANES_NHANES2021_2023_laboratory_selected=[
+    'Glycohemoglobin (%)',  # !!!!!!!!!!!!!!!!!! Female Male Bio
+    'Fasting Glucose (mmol/L)',                      #!!!!!!!!!!!!!!!!!! Female Male Bio
+    'Total Folate, RBC (nmol/L)',
+    'HS C-Reactive Protein (mg/L)',
+    'DHEAS (µg/dL)',  # !!!!!!!!!!!!Female Male Bio
+    'Follicle Stimulating Hormone (mIU/mL)',  # !!!!!!!!!!!! Female Male Bio
+    'Albumin, refrigerated serum (g/L)',
+    'Blood Urea Nitrogen (mg/dL)',
+    'Luteinizing Hormone (mIU/mL)',
+    'Creatinine, refrigerated serum (umol/L)',
+    'Phosphorus (mmol/L)',
+    'Androstenedione (ng/dL)',
+    'Osmolality (mmol/Kg)'   
+    'Progesterone (nmol/L)',
+    'Testosterone, total (nmol/L)',
+    'Triglycerides, refrig serum (mmol/L)',
+    'Lactate Dehydrogenase (LDH) (U/L)',
+    '11,14-Eicosadienoic acid (C20:2n6) (%)',
+    'Direct HDL-Cholesterol (mmol/L)',
+    'Estradiol (pg/mL)',
+    'LDL-Cholesterol, Martin-Hopkins (mmol/L)',
+    'Insulin (uU/mL)',
+    'Aspartate Aminotransferase (AST) (IU/L)',
+    'Alanine Aminotransferase (ALT) (IU/L)',
+    'Bicarbonate (mmol/L)',
+    'Estrone Sulfate (pg/mL)',
+    'Total Cholesterol (mmol/L)',
+    'Magnesium (mg/dL)',
+    'Cholesterol, refrigerated serum (mmol/L)'
+    #'Albumin, urine (mg/L)',
+    #'Creatinine, urine (umol/L)',
+    #'Triglyceride (mmol/L)',
+
+
+
+
+
+
+
+
+
+
+]
+
 # NHANES NHANES3_HDTrain antropometry biomarkers
 NHANES_NHANES3_HDTrain_antropometry=[
     'bmi',

@@ -40,6 +40,7 @@ class DatasetType(Enum):
     Biochemistry = 2
     Bones = 3
     Gemogramma = 4 #Gematology
+    Laboratory = 5
 
 
 

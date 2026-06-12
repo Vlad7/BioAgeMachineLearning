@@ -252,34 +252,73 @@ class BaseClusterBiologicalAgeEstimator:
         raise NotImplementedError
 
 
-    def plot_age_vs_residuals(self, test_ages, residuals):
+    def plot_age_vs_residuals(self, test_ages, residuals, language):
         plt.scatter(test_ages, residuals)
 
         plt.axhline(0)
 
-        plt.xlabel("Chronological age")
-        plt.ylabel("Residuals")
+
+
+        if language == "english":
+            plt.xlabel("Chronological age")
+            plt.ylabel("Residuals")
+            plt.title("Residuals across chronological age")
+        elif language == "ukrainian":
+            plt.xlabel("Хронологічний вік")
+            plt.ylabel("Залишки")
+            plt.title("Залишки vs. хронологічний вік")
 
         plt.show()
 
-    def plot_midle_age_of_bin_vs_MAE(self, age_centers, MAEs):
+    def plot_midle_age_of_bin_vs_MAE(self, age_centers, MAEs, language):
         fig, ax = plt.subplots()
 
         ax.plot(age_centers, MAEs, marker='o')
 
-        ax.set_xlabel("Age")
-        ax.set_ylabel("MAE")
-
+        if language=="english":
+            ax.set_xlabel("Age")
+            ax.set_ylabel("MAE")
+            ax.set_title("MAE across age bins")
+        elif language=="ukrainian":
+            ax.set_xlabel("Вік")
+            ax.set_ylabel("MAE")
+            ax.set_title("MAE за віковими групами")
         ax.set_xlim([age_centers.min() - 5, age_centers.max() + 5])
         ax.set_ylim([0, MAEs.max() + 1])
 
-        ax.set_title("MAE across age bins")
+
 
         ax.grid(True)
 
         plt.show()
 
-    def evaluate_on_test(self, predictions, test_ages, language, return_preds=False):
+    def plot_chronological_vs_predicted_age(self, y_test, prediction, correlation, plot_name, x_label, y_label):
+
+        plt.style.use('ggplot')
+
+        fig, ax = plt.subplots(figsize=(7, 5))
+
+        ax.scatter(y_test, prediction, color='k', edgecolor='k', facecolor='grey', alpha=0.7)
+        ax.plot(y_test, y_test, color='r', linestyle='--', linewidth=2)
+
+        if plot_name != '':
+            ax.set_title(str(plot_name) + f' (кореляція = {correlation:.2f})', fontsize=14)
+        else:
+            ax.set_title(f"Кореляція між хронологічним та біологічним віком (кореляція = {correlation:.2f})")
+
+        if x_label != '':
+            ax.set_xlabel(x_label, fontsize=10)
+        else:
+            ax.set_xlabel('Реальний вік', fontsize=10)
+
+        if y_label != '':
+            ax.set_ylabel(y_label, fontsize=10)
+        else:
+            ax.set_ylabel('Прогнозований вік', fontsize=10)
+
+        plt.tight_layout()
+        plt.show()
+    def evaluate_on_test(self, predictions, test_ages, language, machine_learning_name, return_preds=False):
         """
         Посчитать MAE на тестовой выборке.
         test_X: array-like shape (N_test, F)
@@ -372,7 +411,7 @@ class BaseClusterBiologicalAgeEstimator:
         print(results_df)
 
 
-        self.plot_midle_age_of_bin_vs_MAE(results_df["AgeBinCenter"], results_df["MAE"])
+        self.plot_midle_age_of_bin_vs_MAE(results_df["AgeBinCenter"], results_df["MAE"], language=language)
 
 
         ### Residuals vs age_test ###################################################
@@ -386,7 +425,7 @@ class BaseClusterBiologicalAgeEstimator:
 
         print("Correlation between age_test and residuals: " + str(corr))
 
-        self.plot_age_vs_residuals(test_ages, residuals)
+        self.plot_age_vs_residuals(test_ages, residuals, language=language)
 
         ###############################################################################
 
@@ -417,11 +456,11 @@ class BaseClusterBiologicalAgeEstimator:
             # For age column #################################################################
             stats.probplot(test_ages[mask], dist="norm", plot=plt)
 
-            if self.language == "english":
+            if language == "english":
                 plt.title("Test ages")
                 plt.ylabel(f"Test ages sample quantiles")
                 plt.xlabel("Theoretical quantiles")
-            elif self.language == "ukrainian":
+            elif language == "ukrainian":
                 plt.title("Віки тестової вибірки")
                 plt.ylabel(f"Квантилі віків тестової вибірки ")
                 plt.xlabel("Теоретичні квантилі")
@@ -434,15 +473,15 @@ class BaseClusterBiologicalAgeEstimator:
 
             # For age column #################################################################
             stats.probplot(preds[mask], dist="norm", plot=plt)
-            if self.language == "english":
+            if language == "english":
                 plt.title("Predicted ages")
                 plt.ylabel(f"Predicted ages sample quantiles")
                 plt.xlabel("Theoretical quantiles")
-            elif self.language == "ukrainian":
+            elif language == "ukrainian":
                 plt.title("Вибірка передбачених віків")
                 plt.ylabel(f"Квантилі вибірки передбачених віків")
                 plt.xlabel("Теоретичні квантилі")
-                
+
             plt.show()
 
             stat, p = shapiro(preds[mask])  # Shapiro-Uilk test
@@ -476,6 +515,11 @@ class BaseClusterBiologicalAgeEstimator:
             formatted_real_age = '{:.3f}'.format(real_age)
             formatted_predicted_age = '{:.3f}'.format(predicted_age)
             print('|{:<{}}|{:<{}}|'.format(formatted_real_age, column_width, formatted_predicted_age, column_width))
+
+        self.plot_chronological_vs_predicted_age(test_ages[mask], preds[mask], corr, str(machine_learning_name), "Хронологічний вік",
+                    "Прогнозований біологічний вік")
+
+
 
         """
         print(np.unique(preds[mask]))
@@ -1413,12 +1457,12 @@ def find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_fe
 
 
 
-def one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold, num_of_clusters, is_cluster_weighted, is_estimator_weighted):
+def one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold, num_of_clusters, is_cluster_weighted, is_estimator_weighted, language):
     age = X_train_with_ages["age"]
 
     pipeline = Pipeline(steps=[
             ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman",
-                                                     is_complete_case=is_complete_case_correlation, fold=fold)),
+                                                     is_complete_case=is_complete_case_correlation, fold=fold, language=language)),
             ("age_imputer", abi.AgeBinImputer(
                 age_col="age",
                 bin_width=5
@@ -1487,7 +1531,7 @@ def one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_age
 
 
 
-    r2, mae, mse, corr = KMeansCBAEstimator.evaluate_on_test(predictions, age_test, language)
+    r2, mae, mse, corr = KMeansCBAEstimator.evaluate_on_test(predictions, age_test, language, "K-means")
 
     return test_silhouette_score, r2, mae, mse, corr, predictions, age_test, pipeline, clusterer, KMeansCBAEstimator, X_train_transformed, labels 
 
@@ -1496,7 +1540,7 @@ def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages
         min_num_of_clusters = 2, max_num_of_clusters = 30,language=language, is_complete_case=is_complete_case_correlation, fold=fold)
 
     is_clusterer_weighted = False
-    is_estimator_weighted = False
+    is_estimator_weighted = True
 
     test_silhouette_score, r2, mae, mse, corr, predictions, age_test, pipeline, clusterer, KMeansCBAEstimator, X_train_transformed, labels = one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold, clusters_number, is_clusterer_weighted, is_estimator_weighted, language)
 
@@ -2328,12 +2372,12 @@ def translate_dataframe_to_language(df, provider,version,type_, language):
 if __name__ == '__main__':
     language = "ukrainian"  # english ukrainian
 
-    provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold = cs.case_4() #3   8
+    provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold = cs.case_3() #3   8
 
 
 
     # Fill empty
-    dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=min_valid_biomarkers_treshold, imputing_method=di.ImputingMethod.mean)
+    dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=min_valid_biomarkers_treshold, imputing_method=di.ImputingMethod.mean, language=language)
     number_of_high_correlation_features = 4  #4 must  5   10 Select for each dataset for each validation (fold)
     fold_plot = "Simple" # What fold to plot PCA and TSNA 5 (1,2,3,4,5, "All", "Simple")
     calculate_only_fold_plot = False

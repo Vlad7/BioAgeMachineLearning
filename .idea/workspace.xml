@@ -5,13 +5,18 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="15827659-65c2-4c93-a6db-de3b4c8e7867" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/.name" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.name" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/NHANES/main.py" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/NHANES/open_nhanes.py" beforeDir="false" afterPath="$PROJECT_DIR$/NHANES/open_nhanes.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/NHANES/Документація.docx" beforeDir="false" afterPath="$PROJECT_DIR$/NHANES/Документація.docx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/NHANES/Кореляція з віком.docx" beforeDir="false" afterPath="$PROJECT_DIR$/NHANES/Кореляція з віком.docx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/cases.py" beforeDir="false" afterPath="$PROJECT_DIR$/cases.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/cluster_biological_age_estimator.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_biological_age_estimator.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/correlation_selector.py" beforeDir="false" afterPath="$PROJECT_DIR$/correlation_selector.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dataset_info.py" beforeDir="false" afterPath="$PROJECT_DIR$/dataset_info.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/features.py" beforeDir="false" afterPath="$PROJECT_DIR$/features.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/features_determinator.py" beforeDir="false" afterPath="$PROJECT_DIR$/features_determinator.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/fill_empty.py" beforeDir="false" afterPath="$PROJECT_DIR$/fill_empty.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Документація/Дисбаланс вікових груп (1) (1).docx" beforeDir="false" afterPath="$PROJECT_DIR$/Документація/Дисбаланс вікових груп (1) (1).docx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -43,8 +48,9 @@
     &quot;Python.tolik.executor&quot;: &quot;Debug&quot;,
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;24cc9856&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;b66481d2&quot;,
     &quot;last_opened_file_path&quot;: &quot;G:/Мій диск/Аспірантура/Наукова робота/МАТЕРІАЛИ ДЛЯ ДИСЕРТАЦІЇ/Кластеризація/Cluster analysis/GClustering&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
     &quot;settings.editor.selected.configurable&quot;: &quot;com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable&quot;
   }
 }</component>
@@ -53,7 +59,7 @@
       <recent name="G:\Мій диск\Аспірантура\Наукова робота\МАТЕРІАЛИ ДЛЯ ДИСЕРТАЦІЇ\Кластеризація\Cluster analysis\GClustering\NHANES" />
     </key>
   </component>
-  <component name="RunManager" selected="Python.cluster_biological_age_estimator">
+  <component name="RunManager" selected="Python.open_nhanes">
     <configuration name="cluster_biological_age_estimator" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="MachineLearning" />
       <option name="ENV_FILES" value="" />
@@ -67,6 +73,7 @@
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/cluster_biological_age_estimator.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
@@ -86,9 +93,10 @@
       </envs>
       <option name="SDK_HOME" value="" />
       <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/NHANES" />
-      <option name="IS_MODULE_SDK" value="true" />
+      <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/NHANES/open_nhanes.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
@@ -111,6 +119,7 @@
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/tolik.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
@@ -122,8 +131,8 @@
     </configuration>
     <recent_temporary>
       <list>
-        <item itemvalue="Python.cluster_biological_age_estimator" />
         <item itemvalue="Python.open_nhanes" />
+        <item itemvalue="Python.cluster_biological_age_estimator" />
         <item itemvalue="Python.tolik" />
       </list>
     </recent_temporary>
@@ -143,6 +152,7 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1778778624527</updated>
+      <workItem from="1780672966006" duration="3000" />
     </task>
     <servers />
   </component>
@@ -161,8 +171,17 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/NHANES/open_nhanes.py</url>
-          <line>30</line>
+          <line>41</line>
           <option name="timeStamp" value="4" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
+          <line>254</line>
+          <option name="timeStamp" value="5" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/fill_empty.py</url>
+          <option name="timeStamp" value="6" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

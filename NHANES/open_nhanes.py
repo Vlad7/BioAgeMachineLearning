@@ -2,16 +2,21 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr, pearsonr
 
-folder = "datasets"
 complete_case_correlations = True
+folder = "datasets"
 #dataset_indexes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 #dataset_indexes = [1, 2, 3, 4, 5, 6, 7]
 #dataset_indexes = [5]
 #dataset_indexes = [14] #Plasma Fasting Glucose
-dataset_indexes = [14]
+#dataset_indexes = [2,3,4,5,6,7,8,9,10,11,14,15,16,17,18,19]
+
+dataset_indexes = [1,2,3,4,5,7,8,9,10,11,14,15,16,17,19]
+#dataset_indexes = [20] #Selected for work
 # Path to your downloaded NHANES .XPT file
-file_path ={"Demographic Variables and Sample Weights":'DEMO_L.xpt',
-            "Albumin & Creatinine - Urine": 'ALB_CR_L.xpt',
+databases = {0: "Demographic Variables and Sample Weights",
+             1: "Albumin & Creatinine - Urine"}
+file_path ={databases[0]:'DEMO_L.xpt',
+            databases[1]: 'ALB_CR_L.xpt',
             "Cholesterol – High-Density Lipoprotein": 'HDL_L.xpt',
             "Cholesterol - Low-Density Lipoproteins (LDL) & Triglycerides":'TRIGLY_L.xpt',
             "Cholesterol - Total": 'TCHOL_L.xpt',
@@ -34,10 +39,18 @@ file_path ={"Demographic Variables and Sample Weights":'DEMO_L.xpt',
 
 dataframes = {}
 
-columns = {"Demographic Variables and Sample Weights": {'SEQN': 'id', 'RIDAGEYR': 'age', 'RIAGENDR': 'sex'},
+columns = {"Demographic Variables and Sample Weights": {'SEQN': 'id', 'RIDAGEYR': 'age', 'RIAGENDR': 'sex', 'RIDEXPRG': 'Pregnancy status at exam'},
             "Albumin & Creatinine - Urine": {'SEQN': 'id', 'URXUMA': 'Albumin, urine (ug/mL)', 'URXUMS': 'Albumin, urine (mg/L)', 'URXUCR': 'Creatinine, urine (mg/dL)', 'URXCRS':'Creatinine, urine (umol/L)'},
             "Cholesterol – High-Density Lipoprotein": {'SEQN': 'id', 'LBDHDD':'Direct HDL-Cholesterol (mg/dL)', 'LBDHDDSI' : 'Direct HDL-Cholesterol (mmol/L)'},
-            "Cholesterol - Low-Density Lipoproteins (LDL) & Triglycerides": {'SEQN': 'id', 'LBXTLG': 'Triglyceride (mg/dL)', 'LBDTRSI': 'Triglyceride (mmol/L)', 'LBDLDL':'LDL-Cholesterol, Friedewald (mg/dL)','LBDLDLSI': 'LDL-Cholesterol, Friedewald (mmol/L)'},#!!!
+            "Cholesterol - Low-Density Lipoproteins (LDL) & Triglycerides": {'SEQN': 'id',
+                                                                             'LBXTLG': 'Triglyceride (mg/dL)',
+                                                                             'LBDTRSI': 'Triglyceride (mmol/L)',
+                                                                             'LBDLDL':'LDL-Cholesterol, Friedewald (mg/dL)',
+                                                                             'LBDLDLSI': 'LDL-Cholesterol, Friedewald (mmol/L)',
+                                                                             'LBDLDLM': 'LDL-Cholesterol, Martin-Hopkins (mg/dL)',
+                                                                             'LBDLDMSI': 'LDL-Cholesterol, Martin-Hopkins (mmol/L)',
+                                                                             'LBDLDLN': 'LDL-Cholesterol, NIH equation 2 (mg/dL)',
+                                                                             'LBDLDNSI': 'LDL-Cholesterol, NIH equation 2 (mmol/L)'},#!!!
             "Cholesterol - Total": {'SEQN': 'id', 'LBXTC':'Total Cholesterol (mg/dL)', 'LBDTCSI':'Total Cholesterol (mmol/L)'},  # Without WTPH2YR - Phlebotomy 2 Year Weight
             "Fatty Acids - Washed RBCs": {'SEQN': 'id', #All, but without WTPH2YR - Phlebotomy 2 Year Weight and codes for every
                                           'LBXPAN': 'alpha-Linolenic acid (C18:3n-3) (%)',
@@ -300,8 +313,20 @@ print(df_merged.head())
 #print(df.head())
 print(df_merged)
 
-male_df = df_merged[df_merged['sex'] == 1]
-female_df = df_merged[df_merged['sex'] == 2]
+#1. Yes, positive lab pregnancy test or self-reported pregnant at exam
+#3	Cannot ascertain if the participant is pregnant at exam
+df_merged_not_pregnancy = df_merged[df_merged['Pregnancy status at exam'] != 1]
+df_merged_not_pregnancy = df_merged_not_pregnancy.drop(columns=['Pregnancy status at exam'])
+male_df = df_merged_not_pregnancy[df_merged_not_pregnancy['sex'] == 1]
+female_df = df_merged_not_pregnancy[df_merged_not_pregnancy['sex'] == 2]
+male_df = male_df.drop(columns=['sex'])
+male_df = male_df.drop(columns=['id'])
+female_df = female_df.drop(columns=['sex'])
+female_df = female_df.drop(columns=['id'])
+# Martin-Hopkins
+# Remove where triglicerides more than 400
+male_df = male_df[male_df["Triglyceride (mg/dL)"] <= 400]
+female_df = female_df[female_df["Triglyceride (mg/dL)"] <= 400]
 
 def find_correlations(df, is_complete_case=True):
     age_col="age"
@@ -311,7 +336,7 @@ def find_correlations(df, is_complete_case=True):
         raise ValueError("Age column missing")
 
     age = X[age_col].values
-    biomarkers = X.drop(columns=[age_col, "sex", "id"])
+    biomarkers = X.drop(columns=[age_col])
 
 
     if is_complete_case:
@@ -323,8 +348,9 @@ def find_correlations(df, is_complete_case=True):
         X_clean = biomarkers[mask]  # Masked biomarkers dataframe
         age_clean = age[mask]  # Masked age dataframe
         #input_dataframe_with_age = X[mask]  # Masked input dataframe with age
+        print("SIZE: {0}".format(len(age_clean)))
     else:
-        X_clean = biomarkers.values  # Biomarkers dataframe
+        X_clean = biomarkers  # Biomarkers dataframe
         age_clean = age  # Age dataframe
         #input_dataframe_with_age = X  # Input dataframe with age
 
@@ -397,3 +423,8 @@ find_correlations(male_df, complete_case_correlations)
 print("\nFemale\n")
 print(female_df)
 find_correlations(female_df, complete_case_correlations)
+
+# Write to multiple sheets
+with pd.ExcelWriter('NHANES_2021_2023_SELECTED.xlsx') as writer:
+    male_df.to_excel(writer, sheet_name='Male', index=False)
+    female_df.to_excel(writer, sheet_name='Female', index=False)

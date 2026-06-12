@@ -15,16 +15,28 @@ def case_1():
 def case_2():
     provider = di.Provider.NHANES  #May be GERONTOLOGY, KNHANES or NHANES
     version = di.NHANES.NHANES2021_2023  # for institute of gerontology, except for old or new biochemical database
-    type_ = di.DatasetType.Biochemistry
-    sex = di.Sex.Female
+    type_ = di.DatasetType.Laboratory
+    sex = di.Sex.Male
     age_lower = 20
-    age_upper = 30
+    age_upper = 80
     is_hight_correlated_with_age = False
-    min_valid_biomarkers_treshold = 6 #/8 Total
+    min_valid_biomarkers_treshold = 0 #/8 Total
 
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
 
 def case_3():
+    provider = di.Provider.NHANES  #May be GERONTOLOGY, KNHANES or NHANES
+    version = di.NHANES.NHANES2021_2023  # for institute of gerontology, except for old or new biochemical database
+    type_ = di.DatasetType.Laboratory
+    sex = di.Sex.Female
+    age_lower = 20
+    age_upper = 80
+    is_hight_correlated_with_age = False
+    min_valid_biomarkers_treshold = 0 #/8 Total
+
+    return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
+
+def case_4():
     provider = di.Provider.GERONTOLOGY
     version = di.GERONTOLOGY.NEW
     type_ = di.DatasetType.Bones
@@ -38,7 +50,7 @@ def case_3():
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
 
 
-def case_4():
+def case_5():
     """Maybe clusters"""
     provider = di.Provider.GERONTOLOGY
     version = di.GERONTOLOGY.NEW
@@ -52,7 +64,7 @@ def case_4():
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
 
 
-def case_5():
+def case_6():
     provider = di.Provider.GERONTOLOGY
     version = di.GERONTOLOGY.NEW
     type_ = di.DatasetType.Gemogramma
@@ -67,7 +79,7 @@ def case_5():
 
 
 
-def case_6():
+def case_7():
     provider = di.Provider.GERONTOLOGY
     version = di.GERONTOLOGY.NEW
     type_ = di.DatasetType.Gemogramma
@@ -79,18 +91,6 @@ def case_6():
 
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age
 
-
-def case_7():
-    provider = di.Provider.GERONTOLOGY
-    version = di.GERONTOLOGY.NEW
-    type_ = di.DatasetType.Gemogramma
-    sex = di.Sex.Female
-    age_lower = 18
-    age_upper = 86
-    is_hight_correlated_with_age = False
-    min_valid_biomarkers_treshold = 12 #/16 Total
-
-    return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
 
 def case_8():
     provider = di.Provider.GERONTOLOGY
@@ -99,13 +99,25 @@ def case_8():
     sex = di.Sex.Female
     age_lower = 18
     age_upper = 86
+    is_hight_correlated_with_age = False
+    min_valid_biomarkers_treshold = 12 #/16 Total
+
+    return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
+
+def case_9():
+    provider = di.Provider.GERONTOLOGY
+    version = di.GERONTOLOGY.NEW
+    type_ = di.DatasetType.Gemogramma
+    sex = di.Sex.Female
+    age_lower = 18
+    age_upper = 86
     is_hight_correlated_with_age = True
     #min_valid_biomarkers_treshold = 12 !!!
 
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age
 
 
-def case_9():
+def case_10():
     """Maybe clusters 2"""
     provider = di.Provider.GERONTOLOGY
     version = di.GERONTOLOGY.NEW
@@ -119,7 +131,7 @@ def case_9():
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
 
 
-def case_10():
+def case_11():
     provider = di.Provider.GERONTOLOGY
     version = di.GERONTOLOGY.NEW
     type_ = di.DatasetType.Bones

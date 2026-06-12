@@ -102,7 +102,7 @@ def print_title(dataframe, sheet_name="", status=""):
     print('ISNULL: ', dataframe.isnull().sum().sum())  # Number of null elements
 
 
-def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_lower=None, age_upper=None):
+def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_lower=None, age_upper=None, language="english"):
     """
         Remove ages with empty values
         Remove rows with ages lover selected and upper selected
@@ -126,9 +126,12 @@ def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_low
     #missing_fraction = dataframe.isna().mean()
     dm = describe_missing(dataframe)
     # print(missing_fraction)
+    print("№1")
     print(dm["column_missing"])
     print("\n")
+    print("№2")
     print(dm["row_missing_structure"]) #Структура пропусків у рядках (групування) (по кількості пропусків у рядку)
+    print("№3")
     print(dm["total_missing_fraction"])
 
 
@@ -165,6 +168,10 @@ def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_low
     #print(dataframe["age"].isna().sum())
     #dataframe["age"] = pd.to_numeric(dataframe["age"], errors="coerce")
     print(dataframe["age"])
+
+
+
+
     # 2. Гістограма віку
     plt.figure(figsize=(8, 5))
     #plt.hist(dataframe["age"].dropna(), bins=30)
@@ -181,12 +188,17 @@ def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_low
     min_y = 0
     max_y = counts.max()
 
-    y_ticks = np.arange(min_y, max_y + 1, 5)
+    y_ticks = np.arange(min_y, max_y + 1 + 5, 5)
     plt.yticks(y_ticks)
     #plt.title("Гістограма розподілу віку")
-    plt.title("Age distribution histogram")
-    plt.xlabel("Age")
-    plt.ylabel("Number of people")
+    if language == "english":
+        plt.title("Age distribution histogram")
+        plt.xlabel("Age")
+        plt.ylabel("Number of people")
+    elif language == "ukrainian":
+        plt.title("Гістограма розподілу віку")
+        plt.xlabel("Вік")
+        plt.ylabel("Кількість людей")
     # щоб тики не накладалися (якщо років багато)
     plt.xticks(rotation=90)
     plt.grid()
@@ -221,8 +233,8 @@ def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_low
 def describe_missing(df):
     return {
         "column_missing": pd.DataFrame({
-            "missing_count": df.isna().sum(),
-            "missing_fraction": df.isna().mean()
+            "missing_count": df.isna().sum(), #Sum of True values
+            "missing_fraction": df.isna().mean() #Mean of True values
         }),
         "row_missing_structure": df.isna().sum(axis=1).value_counts().sort_index(),
         "total_missing_fraction": df.isna().sum().sum() / df.size
@@ -291,7 +303,7 @@ def print_dataset(dataframe):
     print(dataframe)
 
 
-def load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold, imputing_method=di.ImputingMethod.default, ):
+def load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold, imputing_method=di.ImputingMethod.default, language="english"):
     features, method = fd.determine_features_and_method(provider, version, type_)
 
 
@@ -300,7 +312,7 @@ def load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, b
 
 
     #selected_biochemical_dataset = select_biomarkers(dataframe, features_selected)
-    selected_by_ages = select_ages(dataframe, features, biomarkers_treshold, sex.name, age_lower, age_upper)
+    selected_by_ages = select_ages(dataframe, features, biomarkers_treshold, sex.name, age_lower, age_upper, language)
 
     if imputing_method != di.ImputingMethod.default:
         method = imputing_method

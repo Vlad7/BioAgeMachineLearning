@@ -21,6 +21,26 @@ def determine_NHANES_HDTrain_features(type, is_hight_correlated_with_age_feature
     elif type == di.DatasetType.Gemogramma:
         pass
 
+def determine_NHANES_2021_2023_features(type, is_hight_correlated_with_age_features=False):
+
+
+    method = di.ImputingMethod.polynomial
+
+    if type == di.DatasetType.Antropometry:
+        pass
+    elif type == di.DatasetType.Laboratory:
+        # Add all attributes from NHANES biochemistry
+        #features = ft.features_NHANES3_HDTrain_biochemistry_all
+        features = ft.NHANES_NHANES2021_2023_laboratory_selected
+
+        print("All features: " + str(features))
+
+
+        return features, method
+
+    elif type == di.DatasetType.Gemogramma:
+        pass
+
 def determine_features_of_GERONTOLOGY_NEW_BIOCHEMISTRY(is_hight_correlated_with_age_features=False):
 
     method = di.ImputingMethod.linear
@@ -122,6 +142,10 @@ def determine_features_and_method(provider, version, type, is_hight_correlated_w
         if version == di.NHANES.NHANES3_HDTrain:
             features, method = (
                 determine_NHANES_HDTrain_features(type, is_hight_correlated_with_age_features))
+        elif version == di.NHANES.NHANES2021_2023:
+            features, method = (
+                determine_NHANES_2021_2023_features(type, is_hight_correlated_with_age_features))
+
 
 
     elif provider == di.Provider.GERONTOLOGY:
