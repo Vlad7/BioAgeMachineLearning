@@ -418,11 +418,11 @@ def find_correlations(df, is_complete_case=True):
 
 print("\nMale\n")
 print(male_df)
-find_correlations(male_df, complete_case_correlations)
+#find_correlations(male_df, complete_case_correlations)
 
 print("\nFemale\n")
 print(female_df)
-find_correlations(female_df, complete_case_correlations)
+#find_correlations(female_df, complete_case_correlations)
 
 # Write to multiple sheets
 with pd.ExcelWriter('NHANES_2021_2023_SELECTED.xlsx') as writer:

@@ -146,7 +146,7 @@ def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_low
     dataframe = dataframe.drop(dataframe[dataframe['age'] > age_upper].index)  # Remove upper selected age
 
 
-    dataframe = dataframe.dropna(subset=features, thresh=biomarkers_treshold)  #  Используется в pandas для удаления строк из DataFrame,
+    #dataframe = dataframe.dropna(subset=features, thresh=biomarkers_treshold)  #  Используется в pandas для удаления строк из DataFrame,
     #  которые имеют меньше заполненных  (не NaN) значений,
     #  чем указанное пороговое значение (thresh=6).
     # у рядку дозволяється максимум 2 пропуски, бо 8 – 2 = 6
@@ -309,7 +309,8 @@ def load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, b
 
 
     dataframe = load_dataset(provider.name, version.name, type_.name.lower(), features, sex.name)
-
+    import cluster_biological_age_estimator as cbae
+    dataframe, _ = cbae.translate_dataframe_to_language(provider, version, type_, language, dataframe, None)
 
     #selected_biochemical_dataset = select_biomarkers(dataframe, features_selected)
     selected_by_ages = select_ages(dataframe, features, biomarkers_treshold, sex.name, age_lower, age_upper, language)

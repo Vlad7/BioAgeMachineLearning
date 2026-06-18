@@ -235,7 +235,7 @@ NHANES_NHANES2021_2023_laboratory_selected=[
     'Creatinine, refrigerated serum (umol/L)',
     'Phosphorus (mmol/L)',
     'Androstenedione (ng/dL)',
-    'Osmolality (mmol/Kg)'   
+    'Osmolality (mmol/Kg)',
     'Progesterone (nmol/L)',
     'Testosterone, total (nmol/L)',
     'Triglycerides, refrig serum (mmol/L)',
@@ -250,19 +250,42 @@ NHANES_NHANES2021_2023_laboratory_selected=[
     'Bicarbonate (mmol/L)',
     'Estrone Sulfate (pg/mL)',
     'Total Cholesterol (mmol/L)',
-    'Magnesium (mg/dL)',
-    'Cholesterol, refrigerated serum (mmol/L)'
+    'Magnesium (mg/dL)'
+    #'Cholesterol, refrigerated serum (mmol/L)'
     #'Albumin, urine (mg/L)',
     #'Creatinine, urine (umol/L)',
     #'Triglyceride (mmol/L)',
+]
 
-
-
-
-
-
-
-
+NHANES_NHANES2021_2023_laboratory_selected_ukrainian=[
+    'Глікогемоглобін (%)',  # !!!!!!!!!!!!!!!!!! Female Male Bio
+    'Глюкоза натщесерце (ммоль/л)',                      #!!!!!!!!!!!!!!!!!! Female Male Bio
+    'Фолати в еритроцитах (нмоль/л)',
+    'Високочутливий С-реактивний білок (мг/л)',
+    'ДГЕА-С (мкг/дл)',  # !!!!!!!!!!!!Female Male Bio
+    'Фолікулостимулюючий гормон (мОд/мл)',  # !!!!!!!!!!!! Female Male Bio
+    'Альбумін, охолоджена сироватка (г/л)',
+    'Азот сечовини крові (мг/дл)',
+    'Лютеїнізуючий гормон (мОд/мл)',
+    'Креатинін, охолоджена сироватка (мкмоль/л)',
+    'Фосфор (ммоль/л)',
+    'Андростендіон (нг/дл)',
+    'Осмоляльність (ммоль/кг)',
+    'Прогестерон (нмоль/л)',
+    'Тестостерон, загальний (нмоль/л)',
+    'Тригліцериди, охолоджена сироватка (ммоль/л)',
+    'Лактатдегідрогеназа (ЛДГ) (Од/л))',
+    '11,14-Ейкосадієнова кислота (C20:2n6) (%)',
+    'Прямий ЛПВЩ-холестерин (ммоль/л)',
+    'Естрадіол (пг/мл)',
+    'ЛПНЩ-холестерин, Мартін-Хопкінс (ммоль/л)',
+    'Інсулін (мкОд/мл)',
+    'Аспартатамінотрансфераза (АСТ) (Од/л)',
+    'Аланін-амінотрансфераза (АЛТ) (Од/л)',
+    'Бікарбонат (ммоль/л)',
+    'Сульфат естрону (пг/мл)',
+    'Загальний холестерин (ммоль/л)',
+    'Магній (мг/дл)'
 
 
 ]

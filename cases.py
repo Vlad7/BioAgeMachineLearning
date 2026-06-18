@@ -8,7 +8,7 @@ def case_1():
     age_lower = 20
     age_upper = 30
     is_hight_correlated_with_age = False
-    min_valid_biomarkers_treshold = 6 #/8 Total
+    min_valid_biomarkers_treshold = 0.75#6 #/8 Total
 
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
 
@@ -20,7 +20,7 @@ def case_2():
     age_lower = 20
     age_upper = 80
     is_hight_correlated_with_age = False
-    min_valid_biomarkers_treshold = 0 #/8 Total
+    min_valid_biomarkers_treshold = 0.75 #/8 Total
 
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
 
@@ -32,7 +32,7 @@ def case_3():
     age_lower = 20
     age_upper = 80
     is_hight_correlated_with_age = False
-    min_valid_biomarkers_treshold = 0 #/8 Total
+    min_valid_biomarkers_treshold = 0.75 #/8 Total
 
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
 
@@ -44,7 +44,7 @@ def case_4():
     age_lower = 40
     age_upper = 85
     is_hight_correlated_with_age = False
-    min_valid_biomarkers_treshold = 8 #/10 Total
+    min_valid_biomarkers_treshold = 0.8#8 #/10 Total
 
 
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
@@ -59,7 +59,7 @@ def case_5():
     age_lower = 40
     age_upper = 92
     is_hight_correlated_with_age = False
-    min_valid_biomarkers_treshold = 8 #/10 Total
+    min_valid_biomarkers_treshold = 0.8#8 #/10 Total
 
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
 
@@ -72,7 +72,7 @@ def case_6():
     age_lower = 23
     age_upper = 90
     is_hight_correlated_with_age = False
-    min_valid_biomarkers_treshold = 12 #/16 Total
+    min_valid_biomarkers_treshold = 0.75# 12 #/16 Total
 
 
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
@@ -100,7 +100,7 @@ def case_8():
     age_lower = 18
     age_upper = 86
     is_hight_correlated_with_age = False
-    min_valid_biomarkers_treshold = 12 #/16 Total
+    min_valid_biomarkers_treshold = 0.75#12 #/16 Total
 
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
 
@@ -126,7 +126,7 @@ def case_10():
     age_lower = 20
     age_upper = 79
     is_hight_correlated_with_age = False
-    min_valid_biomarkers_treshold = 11 #/14
+    min_valid_biomarkers_treshold = 0.75#11 #/14
 
     return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
 

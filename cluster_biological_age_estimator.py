@@ -1,6 +1,8 @@
 from collections import defaultdict
 import sys
 
+from numpy.ma.core import argmin
+
 import cluster_analysis as ca
 import pandas as pd
 import numpy as np
@@ -57,6 +59,7 @@ class MachineLearningType(e.Enum):
     nearest_vector = 5
     gmdh = 6
     only_correlation_info = 7
+    mean_by_age_groups_with_bottleneck = 8
 
 
 
@@ -1295,13 +1298,13 @@ class MSTClusterBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
 
 
 class NearestVectorBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
-    def __init__(self):
+    def __init__(self, smoothy=False):
         """
         k_edges:
             1  — проекция на ближайшее ребро
             >1 — гибрид (медиана)
         """
-
+        self.smoothy = smoothy
 
 
 
@@ -1321,30 +1324,123 @@ class NearestVectorBiologicalAgeEstimator(BaseClusterBiologicalAgeEstimator):
         X_test = np.asarray(X_test)
         preds = []
 
-        for x_test in X_test:
-            dists = []
-            alphas = []
-            for i, x_train in enumerate(self.x_train):
-                dist = np.linalg.norm(x_train - x_test)
-                dists.append(dist)
-                alpha = 1 / dist
-                alphas.append(alpha)
+        if self.smoothy:
+            for x_test in X_test:
+                dists = []
+                alphas = []
+                for i, x_train in enumerate(self.x_train):
+                    dist = np.linalg.norm(x_train - x_test)
+                    dists.append(dist)
+                    alpha = 1 / dist
+                    alphas.append(alpha)
 
 
 
-            summ_alphas = np.array(alphas).sum()
+                summ_alphas = np.array(alphas).sum()
 
-            age_summ = 0
-            for i in range(len(self.ages_train)):
-                age_summ += alphas[i] * self.ages_train[i]
+                age_summ = 0
+                for i in range(len(self.ages_train)):
+                    age_summ += alphas[i] * self.ages_train[i]
 
-            age_summ = age_summ / summ_alphas
+                age_summ = age_summ / summ_alphas
 
-            preds.append(age_summ)
+                preds.append(age_summ)
+        else:
+            for x_test in X_test:
+                dists = []
+
+                for i, x_train in enumerate(self.x_train):
+                    dist = np.linalg.norm(x_train - x_test)
+                    dists.append(dist)
+
+
+                min_dist_index = argmin(dists)
+                predicted_age = self.ages_train[min_dist_index]
+
+
+
+
+                preds.append(predicted_age)
 
 
         return np.array(preds)
 
+
+
+class MeanByAgeGroupsBottleneckEstimator(BaseClusterBiologicalAgeEstimator):
+    def __init__(self):
+        """
+        k_edges:
+            1  — проекция на ближайшее ребро
+            >1 — гибрид (медиана)
+        """
+
+
+
+
+
+    # -----------------------------
+    # FIT
+    # -----------------------------
+    def fit(self, x_train, ages_train):
+
+        # Only features without age
+        #features = df.columns.drop(self.age_col)
+        #self.features_ = list(features)
+
+        age_min = int(ages_train.min())
+        age_max = int(ages_train.max())
+
+        self.bin_width = 5
+        # Age bins
+        self.bins_ = np.arange(
+            age_min,
+            age_max + self.bin_width,
+            self.bin_width
+        )
+        x_train = pd.DataFrame(x_train)
+        x_train["age_bin"] = pd.cut(
+            ages_train,
+            bins=self.bins_,
+            include_lowest=True
+        )
+
+        # mean по бінах
+        self.bin_means_ = (
+            x_train
+            .groupby("age_bin", observed=True).mean()
+        )
+
+        pass
+        pass
+        pass
+
+
+
+
+
+
+
+    def predict(self, X_test):
+        X_test = np.asarray(X_test)
+        preds = []
+
+        for row in X_test:
+            list_of_age_groups = []
+            for i, test_col_value in enumerate(row):
+                # Find the index of the row with the value closest to the
+                column = self.bin_means_.iloc[:,i]
+                closest_idx = (column - test_col_value).abs().idxmin()
+                #closest_row = self.bin_means_.loc[closest_idx]
+                list_of_age_groups.append(closest_idx)
+
+            max_age_group = max(list_of_age_groups)
+            preds.append(max_age_group.mid)
+
+
+
+
+        return np.array(preds)
 
 def load_dataset_with_biomarkers(provider, version, datasettype, sex, is_hight_correlated_features):
     """Function for loading dataframe
@@ -1392,14 +1488,14 @@ def bio_age_estimating(provider, version, type, sex, hcf):
 
     cbae = ClusterBiologicalAgeEstimator(dataframe)
 
-def get_correlations_info(train_X_Y, fold, language):
-    selector = cors.CorrelationSelector(distribution_normality_check=True, fold=fold, print_correlations=True, is_remove_multicolinearity=True, language=language)
+def get_correlations_info(train_X_Y, fold, language, min_valid_biomarkers_treshold):
+    selector = cors.CorrelationSelector(distribution_normality_check=True, fold=fold, print_correlations=True, is_remove_multicolinearity=True, language=language, treshold=min_valid_biomarkers_treshold)
     selector.fit(train_X_Y)
     result = selector.get_correlation_dictionary()
     return result
 
 
-def find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_features, X_train_with_ages, min_num_of_clusters, max_num_of_clusters, language, is_complete_case=False, fold="Simple"):
+def find_num_of_clusters_by_best_silhouette_kmeans(high_correlation_features, X_train_with_ages, min_num_of_clusters, max_num_of_clusters, language, is_complete_case=False, fold="Simple", min_valid_biomarkers_treshold=0.75):
     """Function for finding number of clusters by the best silhouette score"""
 
 
@@ -1408,7 +1504,7 @@ def find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_fe
 
     for num_clusters in range(min_num_of_clusters, max_num_of_clusters):
         pipeline = Pipeline(steps=[
-            ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman", is_complete_case=is_complete_case, fold=fold, print_correlations=False)),
+            ("corr_select", cors.CorrelationSelector(high_correlation_features=high_correlation_features, method="spearman", is_complete_case=is_complete_case, fold=fold, print_correlations=False, treshold=min_valid_biomarkers_treshold)),
             ("age_imputer", abi.AgeBinImputer(
                 age_col="age",
                 bin_width=5
@@ -1457,12 +1553,12 @@ def find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_fe
 
 
 
-def one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold, num_of_clusters, is_cluster_weighted, is_estimator_weighted, language):
+def one_of_weighted_kmeans(high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold, num_of_clusters, is_cluster_weighted, is_estimator_weighted, language,min_valid_biomarkers_treshold=0.75):
     age = X_train_with_ages["age"]
 
     pipeline = Pipeline(steps=[
-            ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman",
-                                                     is_complete_case=is_complete_case_correlation, fold=fold, language=language)),
+            ("corr_select", cors.CorrelationSelector(high_correlation_features=high_correlation_features, method="spearman",
+                                                     is_complete_case=is_complete_case_correlation, fold=fold, language=language, treshold=min_valid_biomarkers_treshold)),
             ("age_imputer", abi.AgeBinImputer(
                 age_col="age",
                 bin_width=5
@@ -1535,20 +1631,20 @@ def one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_age
 
     return test_silhouette_score, r2, mae, mse, corr, predictions, age_test, pipeline, clusterer, KMeansCBAEstimator, X_train_transformed, labels 
 
-def pipeline_cycle_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold="Simple", language="english", calculate_shap=True):
-    clusters_number, best_silhouette = find_num_of_clusters_by_best_silhouette_kmeans(number_of_high_correlation_features=number_of_high_correlation_features, X_train_with_ages=X_train_with_ages,
-        min_num_of_clusters = 2, max_num_of_clusters = 30,language=language, is_complete_case=is_complete_case_correlation, fold=fold)
+def pipeline_cycle_kmeans(high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold="Simple", language="english", calculate_shap=True, min_valid_biomarkers_treshold=0.75):
+    clusters_number, best_silhouette = find_num_of_clusters_by_best_silhouette_kmeans(high_correlation_features=high_correlation_features, X_train_with_ages=X_train_with_ages,
+        min_num_of_clusters = 2, max_num_of_clusters = 30,language=language, is_complete_case=is_complete_case_correlation, fold=fold, min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
 
     is_clusterer_weighted = False
-    is_estimator_weighted = True
+    is_estimator_weighted = False
 
-    test_silhouette_score, r2, mae, mse, corr, predictions, age_test, pipeline, clusterer, KMeansCBAEstimator, X_train_transformed, labels = one_of_weighted_kmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold, clusters_number, is_clusterer_weighted, is_estimator_weighted, language)
+    test_silhouette_score, r2, mae, mse, corr, predictions, age_test, pipeline, clusterer, KMeansCBAEstimator, X_train_transformed, labels = one_of_weighted_kmeans(high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold, clusters_number, is_clusterer_weighted, is_estimator_weighted, language)
 
     print("SILHOUETTE SCORES:")
     print("Sihouette score for train dataset: {0}".format(best_silhouette))
     print("Sihouette score for test dataset: {0}".format(test_silhouette_score))
     
-    data = {'cluster weighted': predictions, "estimator weighted": predictions, "age_test": age_test}
+    data = {'cluster weighted: {0}'.format(is_clusterer_weighted): predictions, "estimator weighted: {0}".format(is_estimator_weighted): predictions, "age_test": age_test}
 
     df = pd.DataFrame(data)
     print(df)
@@ -1670,7 +1766,7 @@ def plot_pca_and_tsne(X_train_transformed, membership_matrix, biomarker_columns,
     tsne_visualizer_clusters.fit(X_train_transformed)
     tsne_visualizer_clusters.plot_reduction(X_train_transformed, y=None, title=title, membership_matrix=membership_matrix, gradient=False)
 
-def find_num_of_clusters_by_best_silhouette_сmeans(number_of_high_correlation_features, X_train_with_ages, min_num_of_clusters, max_num_of_clusters, c_means_m, is_complete_case=False, fold="Simple"):
+def find_num_of_clusters_by_best_silhouette_сmeans(high_correlation_features, X_train_with_ages, min_num_of_clusters, max_num_of_clusters, c_means_m, is_complete_case=False, fold="Simple",min_valid_biomarkers_treshold=0.75):
     """Function for finding number of clusters by the best silhouette score"""
 
     fclust = importr('fclust')
@@ -1682,7 +1778,7 @@ def find_num_of_clusters_by_best_silhouette_сmeans(number_of_high_correlation_f
 
 
         pipeline = Pipeline(steps=[
-            ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman", is_complete_case=is_complete_case,fold=fold, print_correlations=False)),
+            ("corr_select", cors.CorrelationSelector(high_correlation_features=high_correlation_features, method="spearman", is_complete_case=is_complete_case,fold=fold, print_correlations=False, treshold=min_valid_biomarkers_treshold)),
 
             ("age_imputer", abi.AgeBinImputer(
                 age_col="age",
@@ -1750,12 +1846,12 @@ def find_num_of_clusters_by_best_silhouette_сmeans(number_of_high_correlation_f
 
 
 
-def pipeline_cycle_cmeans(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold, language, calculate_shap, c_means_m):
-    clusters_number, best_silhouette = find_num_of_clusters_by_best_silhouette_сmeans(number_of_high_correlation_features=number_of_high_correlation_features, X_train_with_ages=X_train_with_ages,
-        min_num_of_clusters=2, max_num_of_clusters=30, c_means_m=c_means_m, is_complete_case=is_complete_case_correlation, fold=fold)
+def pipeline_cycle_cmeans(high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold, language, calculate_shap, c_means_m,min_valid_biomarkers_treshold):
+    clusters_number, best_silhouette = find_num_of_clusters_by_best_silhouette_сmeans(high_correlation_features=high_correlation_features, X_train_with_ages=X_train_with_ages,
+        min_num_of_clusters=2, max_num_of_clusters=30, c_means_m=c_means_m, is_complete_case=is_complete_case_correlation, fold=fold, min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
 
     pipeline = Pipeline(steps=[
-        ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman",is_complete_case=is_complete_case_correlation, fold=fold)),
+        ("corr_select", cors.CorrelationSelector(high_correlation_features=high_correlation_features, method="spearman",is_complete_case=is_complete_case_correlation, fold=fold,treshold=min_valid_biomarkers_treshold)),
 
         ("age_imputer", abi.AgeBinImputer(
             age_col="age",
@@ -1846,7 +1942,7 @@ def pipeline_cycle_cmeans(number_of_high_correlation_features, X_train_with_ages
     predictions = CMeansCBAEstimator.predict(test_membership)
 
 
-    r2, mae, mse, corr = CMeansCBAEstimator.evaluate_on_test(predictions, age_test,language)
+    r2, mae, mse, corr = CMeansCBAEstimator.evaluate_on_test(predictions, age_test,language, "C-means")
 
     fclust = importr('fclust')
 
@@ -1972,7 +2068,7 @@ def plot_shap(shap_values, cols):
     plt.show()
 
 
-def pipeline_cycle_mst(number_of_high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold, language):
+def pipeline_cycle_mst(high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold_plot, fold, language, min_valid_biomarkers_treshold):
     r2_list = []
     mae_list = []
     mse_list = []
@@ -1983,8 +2079,8 @@ def pipeline_cycle_mst(number_of_high_correlation_features, X_train_with_ages, X
 
     for cutoff_scale in cutoff_scales:
         pipeline_mst = Pipeline(steps=[
-            ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman",
-                                                     is_complete_case=is_complete_case_correlation, fold=fold)),
+            ("corr_select", cors.CorrelationSelector(high_correlation_features=high_correlation_features, method="spearman",
+                                                     is_complete_case=is_complete_case_correlation, fold=fold, treshold=min_valid_biomarkers_treshold)),
 
             ("age_imputer", abi.AgeBinImputer(
                 age_col="age",
@@ -2085,7 +2181,7 @@ def pipeline_cycle_mst(number_of_high_correlation_features, X_train_with_ages, X
 
 
 
-        r2, mae, mse, corr = MSTCBAEstimator.evaluate_on_test(predictions, age_test, language)
+        r2, mae, mse, corr = MSTCBAEstimator.evaluate_on_test(predictions, age_test, language, "Minimal spanning tree")
 
         r2_list.append(r2)
         mae_list.append(mae)
@@ -2192,90 +2288,14 @@ def pipeline_cycle_mst(number_of_high_correlation_features, X_train_with_ages, X
     return r2, mae, mse, corr, predictions
     #return None
 
-def pipeline_cycle_gmdh(X_train_with_ages, X_test_with_ages, validation, fold="Simple"):
-    pipeline_gmdh = Pipeline(steps=[
-        ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman",
-                                                 is_complete_case=is_complete_case_correlation, fold=fold)),
-
-        ("age_imputer", abi.AgeBinImputer(
-            age_col="age",
-            # features=features,
-            bin_width=5
-        )),
-        ("age_keeper", ak.AgeKeeper(age_col="age")),
-        ("scaler", StandardScaler()),
-    ])
-
-
-    from gmdhpy.gmdh import MultilayerGMDH
-    # 1️⃣ обучаем pipeline
-    pipeline.fit(X_train_with_ages)
-
-    # 2️⃣ transform train (без cluster)
-    X_train_transformed = pipeline.transform(X_train_with_ages)
-
-    """
-    if validation == ds.Validation.simple:
-        clusters_number = KMeansCBAEstimator.input_interface()
-        KMeansCBAEstimator.n_clusters = clusters_number
-    else:
-        pass
-    """
-
-    # train_age
-    age_train = pipeline.named_steps["age_keeper"].get_age()
-
-    X_test_transformed = pipeline.transform(X_test_with_ages)
-    # Only after transform X_test_with_ages
-    age_test = pipeline.named_steps["age_keeper"].get_age()
-
-    # 3. Initialize and train the GMDH model
-    model = MultilayerGMDH() # The 'gmdh' library offers a Regressor class
-    model.fit(X_train_transformed, age_train)
-
-    # 4. Make predictions
-    predictions = model.predict(X_test_transformed)
+def pipeline_cycle_nearest_vector(high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold="Simple",language="english", min_valid_biomarkers_treshold=0.75):
 
 
 
-    NVCBAEstimator = NearestVectorBiologicalAgeEstimator()
 
-    r2, mae, mse, corr = NVCBAEstimator.evaluate_on_test(predictions, age_test)
-
-
-    """
-    if len(test_labels) ==
-    len(test_labels_handle):
-        print("Equals!")
-        for i in range(0, len(test_labels), 1):
-            if test_labels[i] != test_labels_handle[i]:
-                print("Not equals")
-                break
-    """
-    # KMeansCBAEstimator.predict()
-
-    # train_labels = pipeline[-1].predict(X_train_transformed)
-
-    # 5️⃣ 3D plot
-
-    # 6️⃣ silhouette на test
-    # labels = pipeline.predict(test_df)
-
-    """
-    score = silhouette_score(X_test_transformed, test_labels)
-    scores.append(score)
-
-    print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
-    """
-
-    # !!!
-    return r2, mae, mse, corr, predictions
-
-
-def pipeline_cycle_nearest_vector(X_train_with_ages, X_test_with_ages, validation, fold="Simple"):
     pipeline_nearest_vector = Pipeline(steps=[
-        ("corr_select", cors.CorrelationSelector(k=number_of_high_correlation_features, method="spearman",
-                                                 is_complete_case=is_complete_case_correlation, fold=fold)),
+        ("corr_select", cors.CorrelationSelector(high_correlation_features=high_correlation_features, method="spearman",
+                                                 is_complete_case=is_complete_case_correlation, fold=fold, treshold=min_valid_biomarkers_treshold)),
 
         ("age_imputer", abi.AgeBinImputer(
             age_col="age",
@@ -2317,13 +2337,13 @@ def pipeline_cycle_nearest_vector(X_train_with_ages, X_test_with_ages, validatio
 
 
     # !!!
-    NVCBAEstimator = NearestVectorBiologicalAgeEstimator()
+    NVBAEstimator = NearestVectorBiologicalAgeEstimator(smoothy=False)
     #!!!
-    NVCBAEstimator.fit(X_train_transformed, age_train)
+    NVBAEstimator.fit(X_train_transformed, age_train)
     #!!!
-    predictions = NVCBAEstimator.predict(X_test_transformed)
+    predictions = NVBAEstimator.predict(X_test_transformed)
     #!!!
-    r2, mae, mse, corr = NVCBAEstimator.evaluate_on_test(predictions, age_test)
+    r2, mae, mse, corr = NVBAEstimator.evaluate_on_test(predictions, age_test, language, "Nearest vector")
 
 
 
@@ -2360,14 +2380,216 @@ def pipeline_cycle_nearest_vector(X_train_with_ages, X_test_with_ages, validatio
     return r2, mae, mse, corr, predictions
 
 
-def translate_dataframe_to_language(df, provider,version,type_, language):
+
+def pipeline_cycle_gmdh(high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold="Simple", language="english", min_valid_biomarkers_treshold=0.75):
+    pipeline_gmdh = Pipeline(steps=[
+        ("corr_select", cors.CorrelationSelector(high_correlation_features=high_correlation_features, method="spearman",
+                                                 is_complete_case=is_complete_case_correlation, fold=fold,treshold=min_valid_biomarkers_treshold)),
+
+        ("age_imputer", abi.AgeBinImputer(
+            age_col="age",
+            # features=features,
+            bin_width=5
+        )),
+        ("age_keeper", ak.AgeKeeper(age_col="age")),
+        ("scaler", StandardScaler()),
+    ])
+
+
+    from gmdhpy.gmdh import MultilayerGMDH
+    # 1️⃣ обучаем pipeline
+    pipeline_gmdh.fit(X_train_with_ages)
+
+    # 2️⃣ transform train (без cluster)
+    X_train_transformed = pipeline_gmdh.transform(X_train_with_ages)
+
+    """
+    if validation == ds.Validation.simple:
+        clusters_number = KMeansCBAEstimator.input_interface()
+        KMeansCBAEstimator.n_clusters = clusters_number
+    else:
+        pass
+    """
+
+    # train_age
+    age_train = pipeline_gmdh.named_steps["age_keeper"].get_age()
+
+    X_test_transformed = pipeline_gmdh.transform(X_test_with_ages)
+    # Only after transform X_test_with_ages
+    age_test = pipeline_gmdh.named_steps["age_keeper"].get_age()
+
+    # 3. Initialize and train the GMDH model
+    model = MultilayerGMDH() # The 'gmdh' library offers a Regressor class
+    model.fit(X_train_transformed, age_train)
+
+    # 4. Make predictions
+    predictions = model.predict(X_test_transformed)
+
+
+    #!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    NVCBAEstimator = NearestVectorBiologicalAgeEstimator()
+
+    r2, mae, mse, corr = NVCBAEstimator.evaluate_on_test(predictions, age_test, language, "GMDH")
+
+
+    """
+    if len(test_labels) ==
+    len(test_labels_handle):
+        print("Equals!")
+        for i in range(0, len(test_labels), 1):
+            if test_labels[i] != test_labels_handle[i]:
+                print("Not equals")
+                break
+    """
+    # KMeansCBAEstimator.predict()
+
+    # train_labels = pipeline[-1].predict(X_train_transformed)
+
+    # 5️⃣ 3D plot
+
+    # 6️⃣ silhouette на test
+    # labels = pipeline.predict(test_df)
+
+    """
+    score = silhouette_score(X_test_transformed, test_labels)
+    scores.append(score)
+
+    print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
+    """
+
+    # !!!
+    return r2, mae, mse, corr, predictions
+
+
+def pipeline_cycle_mean_by_age_group_with_bottleneck(high_correlation_features, X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold="Simple",language="english", min_valid_biomarkers_treshold=0.75):
+
+
+
+
+    pipeline_nearest_vector = Pipeline(steps=[
+        ("corr_select", cors.CorrelationSelector(high_correlation_features=high_correlation_features, method="spearman",
+                                                 is_complete_case=is_complete_case_correlation, fold=fold, treshold=min_valid_biomarkers_treshold)),
+
+        ("age_imputer", abi.AgeBinImputer(
+            age_col="age",
+            # features=features,
+            bin_width=5
+        )),
+        ("age_keeper", ak.AgeKeeper(age_col="age")),
+        ("scaler", StandardScaler()),
+    ])
+
+    # 1️⃣ обучаем pipeline
+    pipeline_nearest_vector.fit(X_train_with_ages)
+
+    # 2️⃣ transform train (без cluster)
+    X_train_transformed = pipeline_nearest_vector.transform(X_train_with_ages)
+
+
+
+
+    """
+    if validation == ds.Validation.simple:
+        clusters_number = KMeansCBAEstimator.input_interface()
+        KMeansCBAEstimator.n_clusters = clusters_number
+    else:
+        pass
+    """
+
+
+
+
+
+
+    # train_age
+    age_train = pipeline_nearest_vector.named_steps["age_keeper"].get_age()
+
+    X_test_transformed = pipeline_nearest_vector.transform(X_test_with_ages)
+    # Only after transform X_test_with_ages
+    age_test = pipeline_nearest_vector.named_steps["age_keeper"].get_age()
+
+
+    # !!!
+    MBAGBBAEstimator = MeanByAgeGroupsBottleneckEstimator()
+    #!!!
+    MBAGBBAEstimator.fit(X_train_transformed, age_train)
+    #!!!
+    predictions = MBAGBBAEstimator.predict(X_test_transformed)
+    #!!!
+    r2, mae, mse, corr = MBAGBBAEstimator.evaluate_on_test(predictions, age_test, language, "MBAG bottleneck")
+
+
+
+
+
+    """
+    if len(test_labels) ==
+    len(test_labels_handle):
+        print("Equals!")
+        for i in range(0, len(test_labels), 1):
+            if test_labels[i] != test_labels_handle[i]:
+                print("Not equals")
+                break
+    """
+    # KMeansCBAEstimator.predict()
+
+    # train_labels = pipeline[-1].predict(X_train_transformed)
+
+
+    # 5️⃣ 3D plot
+
+
+    # 6️⃣ silhouette на test
+    # labels = pipeline.predict(test_df)
+
+    """
+    score = silhouette_score(X_test_transformed, test_labels)
+    scores.append(score)
+
+    print(f"Fold {fold_idx + 1}: silhouette = {score:.4f}")
+    """
+
+    #!!!
+    return r2, mae, mse, corr, predictions
+
+
+def translate_dataframe_to_language(provider,version,type_, language, df=None, high_correl=None):
+    dataframe_result = None
+    high_correl_result = None
+
     if language == "ukrainian" and provider == di.Provider.GERONTOLOGY and version == di.GERONTOLOGY.NEW and type_ == di.DatasetType.Bones:
         my_dict = dict(zip(features.gerontology_bones_all, features.gerontology_bones_all_ukrainian))
-        dataframe = df.rename(
+
+        if df is not None:
+            dataframe = df.rename(
             columns=my_dict)
-        return dataframe
+            dataframe_result = dataframe
+
+        if high_correl is not None:
+            high_correl_translated = []
+            for correl in high_correl:
+                high_correl_translated.append(my_dict[correl])
+            high_correl_result = high_correl_translated
+        return dataframe_result, high_correl_result
+
+    elif language == "ukrainian" and provider == di.Provider.NHANES and version == di.NHANES.NHANES2021_2023 and type_ == di.DatasetType.Laboratory:
+        my_dict = dict(zip(features.NHANES_NHANES2021_2023_laboratory_selected,
+                           features.NHANES_NHANES2021_2023_laboratory_selected_ukrainian))
+
+        if df is not None:
+            dataframe = df.rename(
+                columns=my_dict)
+            dataframe_result = dataframe
+
+        if high_correl is not None:
+            high_correl_translated = []
+            for correl in high_correl:
+                high_correl_translated.append(my_dict[correl])
+            high_correl_result = high_correl_translated
+        return dataframe_result, high_correl_result
     else:
-        return df
+        return df, high_correl
+
 
 if __name__ == '__main__':
     language = "ukrainian"  # english ukrainian
@@ -2378,19 +2600,22 @@ if __name__ == '__main__':
 
     # Fill empty
     dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=min_valid_biomarkers_treshold, imputing_method=di.ImputingMethod.mean, language=language)
-    number_of_high_correlation_features = 4  #4 must  5   10 Select for each dataset for each validation (fold)
+    high_correlation_features = 4  #4 must  5   10 Select for each dataset for each validation (fold)
+    #high_correlation_features = ['Glycohemoglobin (%)', 'Fasting Glucose (mmol/L)', 'Blood Urea Nitrogen (mg/dL)',  'DHEAS (µg/dL)', 'Follicle Stimulating Hormone (mIU/mL)', 'Luteinizing Hormone (mIU/mL)'] #Можливо взяти с-reactive protein male
+    high_correlation_features = ['Glycohemoglobin (%)', 'Fasting Glucose (mmol/L)', 'Blood Urea Nitrogen (mg/dL)', 'Androstenedione (ng/dL)', 'Estradiol (pg/mL)','DHEAS (µg/dL)', 'Follicle Stimulating Hormone (mIU/mL)', 'Estrone Sulfate (pg/mL)'] # 8 біомаркерівМожливо взяти с-reactive protein female
+
     fold_plot = "Simple" # What fold to plot PCA and TSNA 5 (1,2,3,4,5, "All", "Simple")
     calculate_only_fold_plot = False
     is_complete_case_correlation = True
     calculate_shap = False
 
 
-    dataframe = translate_dataframe_to_language(dataframe, provider,version,type_,language)
+    _, high_correlation_features = translate_dataframe_to_language(provider,version,type_,language, None, high_correlation_features)
     #dataframe, method = fe.load_and_drop_dataset(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=8, imputing_method=di.ImputingMethod.mean)
     #fe.create_filled(provider, version, type_, sex, age_lower, age_upper, biomarkers_treshold=6, imputing_method=di.ImputingMethod.mean)
 
-    valid = ds.Validation.simple  #Correlation table for validation both and MachineLearningType.only_correlation_info for this number of high correl is not important
-    machine_learning_type = MachineLearningType.only_correlation_info
+    valid = ds.Validation.both  #Correlation table for validation both and MachineLearningType.only_correlation_info for this number of high correl is not important
+    machine_learning_type = MachineLearningType.mst_clustering
     #splitter = ds.DatasetSplitter(validation=valid)
     #folds = splitter.split(dataframe, RANDOM_STATE=42, bin_left_bound=15, bin_right_bound=95)
 
@@ -2500,18 +2725,10 @@ if __name__ == '__main__':
             print(r"Full rows train {0}, test {1}".format(count_train, count_test))
             """
             if machine_learning_type == MachineLearningType.only_correlation_info:
-                simple_corrs_dictionary = get_correlations_info(train_X_Y, fold="Simple",language=language)
+                simple_corrs_dictionary = get_correlations_info(train_X_Y, fold="Simple",language=language,
+                                                    min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
             if machine_learning_type == MachineLearningType.k_means_clustering:
-                pipeline_cycle_kmeans(number_of_high_correlation_features=number_of_high_correlation_features,
-                                      X_train_with_ages=train_X_Y,
-                                      X_test_with_ages=test_X_Y,
-                                      is_complete_case_correlation=is_complete_case_correlation,
-                                      fold_plot=fold_plot,
-                                      fold="Simple",
-                                      language=language,
-                                      calculate_shap=calculate_shap)
-            elif machine_learning_type == MachineLearningType.c_means_clustering:
-                pipeline_cycle_cmeans(number_of_high_correlation_features=number_of_high_correlation_features,
+                pipeline_cycle_kmeans(high_correlation_features=high_correlation_features,
                                       X_train_with_ages=train_X_Y,
                                       X_test_with_ages=test_X_Y,
                                       is_complete_case_correlation=is_complete_case_correlation,
@@ -2519,21 +2736,38 @@ if __name__ == '__main__':
                                       fold="Simple",
                                       language=language,
                                       calculate_shap=calculate_shap,
-                                      c_means_m=c_means_m)
+                                                    min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
+            elif machine_learning_type == MachineLearningType.c_means_clustering:
+                pipeline_cycle_cmeans(high_correlation_features=high_correlation_features,
+                                      X_train_with_ages=train_X_Y,
+                                      X_test_with_ages=test_X_Y,
+                                      is_complete_case_correlation=is_complete_case_correlation,
+                                      fold_plot=fold_plot,
+                                      fold="Simple",
+                                      language=language,
+                                      calculate_shap=calculate_shap,
+                                      c_means_m=c_means_m,
+                                                    min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
             elif machine_learning_type == MachineLearningType.mst_clustering:
-                pipeline_cycle_mst(number_of_high_correlation_features=number_of_high_correlation_features,
+                pipeline_cycle_mst(high_correlation_features=high_correlation_features,
                                    X_train_with_ages=train_X_Y,
                                    X_test_with_ages=test_X_Y,
                                    is_complete_case_correlation=is_complete_case_correlation,
                                    fold_plot=fold_plot,
                                    fold="Simple",
-                                   language=language)
+                                   language=language,
+                                        min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
             elif machine_learning_type == MachineLearningType.nearest_vector:
-                pipeline_cycle_nearest_vector(train_X_Y, test_X_Y, valid, fold="Simple", language=language)
+                pipeline_cycle_nearest_vector(high_correlation_features=high_correlation_features, X_train_with_ages=train_X_Y, X_test_with_ages=test_X_Y, is_complete_case_correlation=is_complete_case_correlation, fold="Simple", language=language, min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
             elif machine_learning_type == MachineLearningType.gmdh:
-                pipeline_cycle_gmdh(train_X_Y, test_X_Y, valid, fold="Simple", language=language)
+                pipeline_cycle_gmdh(high_correlation_features=high_correlation_features, X_train_with_ages=train_X_Y, X_test_with_ages=test_X_Y, is_complete_case_correlation=is_complete_case_correlation, fold="Simple", language=language,
+                                                    min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
 
-
+            elif machine_learning_type == MachineLearningType.mean_by_age_groups_with_bottleneck:
+                r2, mae, mse, corr, preds = pipeline_cycle_mean_by_age_group_with_bottleneck(high_correlation_features=high_correlation_features, X_train_with_ages=train_X_Y,
+                                                                 X_test_with_ages=test_X_Y,
+                                    is_complete_case_correlation=is_complete_case_correlation, fold="Simple", language=language,
+                                    min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
 
     if valid == ds.Validation.cross_validation or valid == ds.Validation.both:
 
@@ -2588,19 +2822,11 @@ if __name__ == '__main__':
 
                 result = None
                 if machine_learning_type == MachineLearningType.only_correlation_info:
-                    corrs_dictionary = get_correlations_info(X_train_with_ages, fold=fold_idx)
+                    corrs_dictionary = get_correlations_info(X_train_with_ages, fold=fold_idx, language=language,
+                                                    min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
                     cross_corrs_dictionary[fold_idx] = corrs_dictionary
                 if machine_learning_type == MachineLearningType.k_means_clustering:
-                    result =  pipeline_cycle_kmeans(number_of_high_correlation_features=number_of_high_correlation_features,
-                                                    X_train_with_ages=X_train_with_ages,
-                                                    X_test_with_ages=X_test_with_ages,
-                                                    is_complete_case_correlation=is_complete_case_correlation,
-                                                    fold_plot=fold_plot,
-                                                    fold=fold_idx,
-                                                    language=language,
-                                                    calculate_shap=calculate_shap)
-                elif machine_learning_type == MachineLearningType.c_means_clustering:
-                    result =  pipeline_cycle_cmeans(number_of_high_correlation_features=number_of_high_correlation_features,
+                    result =  pipeline_cycle_kmeans(high_correlation_features=high_correlation_features,
                                                     X_train_with_ages=X_train_with_ages,
                                                     X_test_with_ages=X_test_with_ages,
                                                     is_complete_case_correlation=is_complete_case_correlation,
@@ -2608,25 +2834,47 @@ if __name__ == '__main__':
                                                     fold=fold_idx,
                                                     language=language,
                                                     calculate_shap=calculate_shap,
-                                                    c_means_m=c_means_m)
+                                                    min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
+                elif machine_learning_type == MachineLearningType.c_means_clustering:
+                    result =  pipeline_cycle_cmeans(high_correlation_features=high_correlation_features,
+                                                    X_train_with_ages=X_train_with_ages,
+                                                    X_test_with_ages=X_test_with_ages,
+                                                    is_complete_case_correlation=is_complete_case_correlation,
+                                                    fold_plot=fold_plot,
+                                                    fold=fold_idx,
+                                                    language=language,
+                                                    calculate_shap=calculate_shap,
+                                                    c_means_m=c_means_m,
+                                                    min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
                 elif machine_learning_type == MachineLearningType.mst_clustering:
                     #!!!
-                    result = pipeline_cycle_mst(number_of_high_correlation_features=number_of_high_correlation_features,
+                    result = pipeline_cycle_mst(high_correlation_features=high_correlation_features,
                                                 X_train_with_ages=X_train_with_ages,
                                                 X_test_with_ages=X_test_with_ages,
                                                 is_complete_case_correlation=is_complete_case_correlation,
                                                 fold_plot=fold_plot,
                                                 fold=fold_idx,
-                                                language=language)
+                                                language=language,
+                                                min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
                     #pipeline_cycle_mst(pipeline_mst, X_train_with_ages, X_test_with_ages,
                     #                                                  valid, counter)
                 #Warning below number of high correlation features
                 elif machine_learning_type == MachineLearningType.nearest_vector:
-                    pipeline_cycle_nearest_vector(X_train_with_ages, X_test_with_ages, valid, fold=fold_idx, language=language)
+                    pipeline_cycle_nearest_vector( high_correlation_features=high_correlation_features, X_train_with_ages=train_X_Y,
+                        X_test_with_ages=test_X_Y,
+                        is_complete_case_correlation=is_complete_case_correlation, fold="Simple", language=language,
+                        min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
 
                 elif machine_learning_type == MachineLearningType.gmdh:
-                    r2, mae, mse, corr, preds = pipeline_cycle_gmdh(X_train_with_ages, X_test_with_ages, valid, fold=fold_idx, language=language)
+                    r2, mae, mse, corr, preds = pipeline_cycle_gmdh(X_train_with_ages, X_test_with_ages, is_complete_case_correlation, fold=fold_idx, language=language,
+                                                    min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
 
+                elif machine_learning_type == MachineLearningType.mean_by_age_groups_with_bottleneck:
+                    r2, mae, mse, corr, preds = pipeline_cycle_mean_by_age_group_with_bottleneck(
+                        high_correlation_features=high_correlation_features, X_train_with_ages=train_X_Y,
+                        X_test_with_ages=test_X_Y,
+                        is_complete_case_correlation=is_complete_case_correlation, fold="Simple", language=language,
+                        min_valid_biomarkers_treshold=min_valid_biomarkers_treshold)
                 # 4. оценка
                 if result is not None:
                 #!!!

@@ -116,6 +116,8 @@ class Visualizer(BaseEstimator, TransformerMixin):
             divergence = self.visualizer.kl_divergence_
             print("t-sne divergence (1st, " + ', '.join(sufixes) + "): ", divergence)
             axis_names = ['t-SNE 1', 't-SNE 2', 't-SNE 3']
+            axis_names_ukr = ['t-SNE 1', 't-SNE 2', 't-SNE 3']
+
         elif not self.with_reduction:
             X_viz = X
             axis_names = self.columns_for_non_reduction

@@ -13,8 +13,8 @@ from scipy.stats import shapiro
 
 """
 class CorrelationSelector(BaseEstimator, TransformerMixin):
-    def __init__(self, k=10, method="spearman"):
-        self.k = k
+    def __init__(self, high_correlation_features=10, method="spearman"):
+        self.high_correlation_features = high_correlation_features
         self.method = method
 
         # Удаляем строки с NaN
@@ -43,7 +43,7 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
             corrs_pearson.append(abs(r))
 
         self.corrs_ = np.array(corrs_pearson)
-        self.selected_idx_ = np.argsort(self.corrs_)[-self.k:]
+        self.selected_idx_ = np.argsort(self.corrs_)[-self.high_correlation_features:]
         print("Correlations: " + self.corrs_)
         print("High correlation: "+self.selected_idx_)
         return self
@@ -54,10 +54,10 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
 """
 
 class CorrelationSelector(BaseEstimator, TransformerMixin):
-    def __init__(self, k=None, method="spearman", age_col="age", is_complete_case=True, fold = "Simple", distribution_normality_check=False, print_correlations=True, multicolinearity_threshold=0.8, is_remove_multicolinearity=True, language="english"):
+    def __init__(self, high_correlation_features=None, method="spearman", age_col="age", is_complete_case=True, fold = "Simple", distribution_normality_check=False, print_correlations=True, multicolinearity_threshold=0.8, is_remove_multicolinearity=True, language="english", treshold=0.75):
         """
 
-        :param k: кількість найвищих кореляцій біомаркерів, що відбираються. None, якщо всі.
+        :param high_correlation_features: кількість найвищих кореляцій біомаркерів, що відбираються. None, якщо всі.
         :param method: метод розрахунку кореляцій
         :param age_col: колонка з віком
         multicolinearity_threshold = 0.8 #|r| > 0.8–0.9
@@ -66,7 +66,7 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
                                     As a result biomarkers are comparable. If pairwise correlations original dataframe with
                                     biomarkers and dataframe with age are returned.
         """
-        self.k = k
+        self.high_correlation_features = high_correlation_features
         self.method = method
         self.age_col = age_col
         self.is_complete_case = is_complete_case
@@ -76,6 +76,7 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
         self.multicolinearity_threshold = multicolinearity_threshold
         self.is_remove_multicolinearity = is_remove_multicolinearity
         self.language = language
+        self.tresh = treshold
 
 
     def qq_plots_biomarkers(self, df, biomarker_cols):
@@ -168,9 +169,9 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
 
         if self.print_correlations:
             # Побудова теплової карти кореляції
-            plt.figure(figsize=(10, 8))
+            plt.figure(figsize=(18, 9))
             sns.set(font_scale=1.2)
-            sns.heatmap(corr_matrix, annot=True, cmap='coolwarm', fmt=".2f", cbar=True)
+            sns.heatmap(corr_matrix, annot=True, annot_kws={"size": 10}, cmap='coolwarm', fmt=".2f", cbar=True)
             if self.language == "english":
                 plt.title('Correlation Matrix')
             elif self.language == "ukrainian":
@@ -189,13 +190,15 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
             stats.probplot(age_clean, dist="norm", plot=plt)
 
             if self.language == "english":
-                plt.title(self.age_col.upper(), fontsize=20)
-                plt.ylabel(f"{self.age_col} sample quantiles", fontsize=15)
-                plt.xlabel("Theoretical quantiles", fontsize=15)
+                plt.title(self.age_col.upper(), fontsize=30)
+                plt.ylabel(f"{self.age_col} sample quantiles", fontsize=25)
+                plt.xlabel("Theoretical quantiles", fontsize=25)
             elif self.language == "ukrainian":
-                plt.title("Вік", fontsize=20)
-                plt.ylabel(f"Квантилі вікової вибірки", fontsize=15)
-                plt.xlabel("Теоретичні квантилі", fontsize=15)
+                plt.title("Вік", fontsize=30)
+                plt.ylabel(f"Квантилі вікової вибірки", fontsize=25)
+                plt.xlabel("Теоретичні квантилі", fontsize=25)
+            plt.xticks(fontsize=25)
+            plt.yticks(fontsize=25)
             plt.show()
 
             stat, p = shapiro(age_clean)  # Shapiro-Uilk test
@@ -229,14 +232,16 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
                     stats.probplot(data, dist="norm", plot=plt) #Q-Q graphics
 
                     if self.language == "english":
-                        plt.ylabel(f"{col} sample quantiles", fontsize=15)
-                        plt.xlabel("Theoretical quantiles", fontsize=15)
+                        plt.ylabel(f"{col} sample quantiles", fontsize=25)
+                        plt.xlabel("Theoretical quantiles", fontsize=25)
+
                     elif self.language == "ukrainian":
-                        plt.ylabel(f"{col} квантилі вибірки", fontsize=15)
-                        plt.xlabel("Теоретичні квантилі", fontsize=15)
+                        plt.ylabel(f"{col} квантилі вибірки", fontsize=25)
+                        plt.xlabel("Теоретичні квантилі", fontsize=25)
 
-
-                    plt.title(col,  fontsize=20)
+                    plt.xticks(fontsize=25)
+                    plt.yticks(fontsize=25)
+                    plt.title(col,  fontsize=30)
                     plt.show()
                     print(f'Column {col}, P-value: {p:.5e}, is_normal: {is_normal}')
                     
@@ -314,17 +319,32 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
                         break
                 if keep:
                     selected.append(feature)
-
-            if self.k != None:
-                self.selected_features_ = selected[:self.k]
-            else:
+            if self.high_correlation_features == None:
                 self.selected_features_ = selected
+            elif isinstance(self.high_correlation_features, int) and self.high_correlation_features != None:
+                self.selected_features_ = selected[:self.high_correlation_features]
+            else:
+                filtered = []
+                for feature in set(self.high_correlation_features):
+                    if feature in selected:
+                        filtered.append(feature)
+                self.selected_features_ = filtered
+
 
         else:
-            if self.k != None:
-                self.selected_features_ = features_sorted[:self.k]
-            else:
+
+            if self.high_correlation_features == None:
                 self.selected_features_ = features_sorted
+            elif isinstance(self.high_correlation_features, int) and self.high_correlation_features != None:
+                self.selected_features_ = features_sorted[:self.high_correlation_features]
+            else:
+                filtered = []
+                for feature in set(self.high_correlation_features):
+                    if feature in features_sorted:
+                        filtered.append(feature)
+                self.selected_features_ = filtered
+
+
 
 
         #for i in len(corr_matrix):
@@ -333,7 +353,7 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
 
 
 
-        #selected_corrs = np.argsort(corr_with_age)[-self.k:]
+        #selected_corrs = np.argsort(corr_with_age)[-self.high_correlation_features:]
 
         #self.selected_features_ = (
         #    biomarkers.columns[selected_corrs].tolist()
@@ -416,7 +436,13 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
 
         # 🔑 ВОЗВРАЩАЕМ age + отобранные биомаркеры
         cols = self.selected_features_ + [self.age_col]
-        return X[cols]
+
+        X = X[cols] #Міняються місцями стовпці, хоча і співпадають train та test
+
+        X = X.dropna(subset=self.selected_features_, thresh=math.ceil(self.tresh*len(self.selected_features_)))  #  Используется в pandas для удаления строк из DataFrame,
+
+
+        return X
 
     def get_correlation_dictionary(self):
         return self.results
