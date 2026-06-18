@@ -2337,7 +2337,7 @@ def pipeline_cycle_nearest_vector(high_correlation_features, X_train_with_ages, 
 
 
     # !!!
-    NVBAEstimator = NearestVectorBiologicalAgeEstimator(smoothy=False)
+    NVBAEstimator = NearestVectorBiologicalAgeEstimator(smoothy=True)
     #!!!
     NVBAEstimator.fit(X_train_transformed, age_train)
     #!!!
