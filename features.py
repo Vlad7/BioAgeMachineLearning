@@ -222,7 +222,7 @@ NHANES_NHANES3_HDTrain_biochemistry_selected=[
 ]
 
 # NHANES NHANES3_HDTrain biochemistry selected as in gerontology biochemistry new version
-NHANES_NHANES2021_2023_laboratory_selected=[
+NHANES_NHANES2021_2023_laboratory_selected_inner=[
     'Glycohemoglobin (%)',  # !!!!!!!!!!!!!!!!!! Female Male Bio
     'Fasting Glucose (mmol/L)',                      #!!!!!!!!!!!!!!!!!! Female Male Bio
     'Total Folate, RBC (nmol/L)',
@@ -257,7 +257,124 @@ NHANES_NHANES2021_2023_laboratory_selected=[
     #'Triglyceride (mmol/L)',
 ]
 
+# NHANES NHANES3_HDTrain biochemistry selected as in gerontology biochemistry new version
+NHANES_NHANES2021_2023_laboratory_selected=[
+    'Anti-Mullerian hormone (pmol/L)',
+    'Follicle Stimulating Hormone (mIU/mL)',  # !!!!!!!!!!!! Female Male Bio
+    'Estradiol (pg/mL)',
+    'DHEAS (µg/dL)',  # !!!!!!!!!!!!Female Male Bio
+    'Androstenedione (ng/dL)',
+    'Luteinizing Hormone (mIU/mL)',
+    'Estrone Sulfate (pg/mL)',
+    'Progesterone (nmol/L)',
+    'Estrone (pmol/L)',
+    'Blood Urea Nitrogen (mg/dL)',
+    '17α-hydroxyprogesterone (nmol/L)',
+    'Glycohemoglobin (%)',  # !!!!!!!!!!!!!!!!!! Female Male Bio
+    '25OHD2+25OHD3 (nmol/L)',
+    'Osmolality (mmol/Kg)',
+    'epi-25OHD3 (nmol/L)',
+    '25OHD3 (nmol/L)',
+    'Lactate Dehydrogenase (LDH) (U/L)',
+    'Fasting Glucose (mmol/L)',                      #!!!!!!!!!!!!!!!!!! Female Male Bio
+    '11,14-Eicosadienoic acid (C20:2n6) (%)',
+    'Bicarbonate (mmol/L)',
+    'Alkaline Phosphatase (ALP) (IU/L)',
+    'Testosterone, total (nmol/L)',
+    'Aspartate Aminotransferase (AST) (IU/L)',
+    'Triglycerides, refrig serum (mmol/L)',
+    'Sodium (mmol/L)',
+    'Gamma Glutamyl Transferase (GGT) (IU/L)',
+    'Globulin (g/L)',
+    'Direct HDL-Cholesterol (mmol/L)',
+    'Total Cholesterol (mmol/L)',
+    'Albumin, refrigerated serum (g/L)',
+    'SHBG (nmol/L)',
+    'Creatine Phosphokinase (CPK) (U/L)',
+    'Insulin (uU/mL)',
+    'LDL-Cholesterol, NIH equation 2 (mmol/L)'
+
+
+    #'Total Folate, RBC (nmol/L)',
+    #'HS C-Reactive Protein (mg/L)',
+    #'Creatinine, refrigerated serum (umol/L)',
+    #'Phosphorus (mmol/L)',
+    #'LDL-Cholesterol, Martin-Hopkins (mmol/L)',
+    #'Insulin (uU/mL)',
+    #'Alanine Aminotransferase (ALT) (IU/L)',
+    #'Magnesium (mg/dL)'
+    #'Cholesterol, refrigerated serum (mmol/L)'
+    #'Albumin, urine (mg/L)',
+    #'Creatinine, urine (umol/L)',
+    #'Triglyceride (mmol/L)',
+]
+
 NHANES_NHANES2021_2023_laboratory_selected_ukrainian=[
+    'Антимюллерів гормон (пмоль/л)',
+    'Фолікулостимулюючий гормон (мОд/мл)',
+    'Естрадіол (пг/мл)',
+    'ДГЕА-С (мкг/дл)',  # !!!!!!!!!!!!Female Male Bio
+    'Андростендіон (нг/дл)',
+    'Лютеїнізуючий гормон (мОд/мл)',
+    'Сульфат естрону (пг/мл)',
+    'Прогестерон (нмоль/л)',
+    'Естрон (пмоль/л)',
+    'Азот сечовини крові (мг/дл)',
+    '17α-гідроксипрогестерон (нмоль/л)',
+    'Глікогемоглобін (%)',  # !!!!!!!!!!!!!!!!!! Female Male Bio
+    '5OHD2+25OHD3 (нмоль/л)',
+    'Осмоляльність (ммоль/кг)',
+    'епі-25OHD3 (нмоль/л)',
+    '25OHD3 (нмоль/л)',
+    'Лактатдегідрогеназа (ЛДГ) (Од/л))',
+    'Глюкоза натщесерце (ммоль/л)',                      #!!!!!!!!!!!!!!!!!! Female Male Bio
+    '11,14-Ейкосадієнова кислота (C20:2n6) (%)',
+    'Бікарбонат (ммоль/л)',
+    'Лужна фосфатаза (ЛФ) (Од/л)',
+    'Тестостерон, загальний (нмоль/л)',
+    'Аспартатамінотрансфераза (АСТ) (Од/л)',
+    'Тригліцериди, охолоджена сироватка (ммоль/л)',
+    'Натрій (ммоль/л)',
+    'Гамма-глутамілтрансфераза (ГГТ) (Од/л)',
+    'Глобулін (г/л)',
+    'Прямий ЛПВЩ-холестерин (ммоль/л)',
+    'Загальний холестерин (ммоль/л)',
+    'Альбумін, охолоджена сироватка (г/л)',
+    'ГЗСГ (нмоль/л)',
+    'Креатинфосфокіназа (КФК) (од/л)',
+    'Інсулін (мкОд/мл)',
+    'ЛПНЩ-холестерин, рівняння NIH 2 (ммоль/л)'
+
+    #'Фолати в еритроцитах (нмоль/л)',
+    #'Високочутливий С-реактивний білок (мг/л)',
+
+      # !!!!!!!!!!!! Female Male Bio
+
+
+
+    #'Креатинін, охолоджена сироватка (мкмоль/л)',
+    #'Фосфор (ммоль/л)',
+
+
+
+
+
+
+
+
+
+    #'ЛПНЩ-холестерин, Мартін-Хопкінс (ммоль/л)',
+
+
+    #'Аланін-амінотрансфераза (АЛТ) (Од/л)',
+
+
+
+    #'Магній (мг/дл)'
+
+
+]
+NHANES_NHANES2021_2023_laboratory_selected_inner_ukrainian=[
     'Глікогемоглобін (%)',  # !!!!!!!!!!!!!!!!!! Female Male Bio
     'Глюкоза натщесерце (ммоль/л)',                      #!!!!!!!!!!!!!!!!!! Female Male Bio
     'Фолати в еритроцитах (нмоль/л)',

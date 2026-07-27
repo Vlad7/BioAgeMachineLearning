@@ -56,3 +56,8 @@ class ImputingMethod(Enum):
     polynomial = 2
     mean = 3
     default = 4
+
+class OutliersRemovalMethod(Enum):
+    Without = 1
+    IQR_before_pipeline = 2
+    IQR_after_correlation_selector = 3

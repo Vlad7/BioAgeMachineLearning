@@ -33,8 +33,9 @@ def case_3():
     age_upper = 80
     is_hight_correlated_with_age = False
     min_valid_biomarkers_treshold = 0.75 #/8 Total
+    outliers_removal = False
 
-    return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold
+    return provider, version, type_, sex, age_lower, age_upper, is_hight_correlated_with_age, min_valid_biomarkers_treshold, outliers_removal
 
 def case_4():
     provider = di.Provider.GERONTOLOGY

@@ -146,6 +146,12 @@ def select_ages(dataframe, features, biomarkers_treshold, sheet_name="", age_low
     dataframe = dataframe.drop(dataframe[dataframe['age'] > age_upper].index)  # Remove upper selected age
 
 
+    #1661 Nhanes 2021-2023
+    #import math as m
+    #features = dataframe.drop(columns=["age"]).columns
+    #dataframe1 = dataframe.dropna(subset=features, thresh=m.ceil(
+    #   biomarkers_treshold * len(features)))  # Используется в pandas для удаления строк из DataFrame,
+    #1643
     #dataframe = dataframe.dropna(subset=features, thresh=biomarkers_treshold)  #  Используется в pandas для удаления строк из DataFrame,
     #  которые имеют меньше заполненных  (не NaN) значений,
     #  чем указанное пороговое значение (thresh=6).

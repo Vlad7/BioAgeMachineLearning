@@ -459,12 +459,21 @@ class Visualizer(BaseEstimator, TransformerMixin):
 
             legend_elements = None
             if len(targets) > 1:
-                # Легенда по базовым кластерам
-                legend_elements = [
-                    Line2D([0], [0], marker='o', color='w', label=f'Cluster {i + 1}',
-                           markerfacecolor=base_colors[i], markersize=8)
-                    for i in range(len(targets))
-                ]
+
+                if language=="english":
+                    # Легенда по базовым кластерам
+                    legend_elements = [
+                        Line2D([0], [0], marker='o', color='w', label=f'Cluster {i + 1}',
+                               markerfacecolor=base_colors[i], markersize=8)
+                        for i in range(len(targets))
+                    ]
+                elif language=="ukrainian":
+                    # Легенда по базовым кластерам
+                    legend_elements = [
+                        Line2D([0], [0], marker='o', color='w', label=f'Кластер {i + 1}',
+                               markerfacecolor=base_colors[i], markersize=8)
+                        for i in range(len(targets))
+                    ]
 
             if legend_elements:
                 ax.legend(handles=legend_elements)
