@@ -5,21 +5,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="15827659-65c2-4c93-a6db-de3b4c8e7867" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/outliers_processing.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/rows_removal.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/NHANES/.idea/NHANES.iml" beforeDir="false" afterPath="$PROJECT_DIR$/NHANES/.idea/NHANES.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/NHANES/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/NHANES/.idea/misc.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/NHANES/open_nhanes.py" beforeDir="false" afterPath="$PROJECT_DIR$/NHANES/open_nhanes.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/NHANES/Для дисертації кореляція з віком.docx" beforeDir="false" afterPath="$PROJECT_DIR$/NHANES/Для дисертації кореляція з віком.docx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/cases.py" beforeDir="false" afterPath="$PROJECT_DIR$/cases.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/cluster_biological_age_estimator.py" beforeDir="false" afterPath="$PROJECT_DIR$/cluster_biological_age_estimator.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/correlation_selector.py" beforeDir="false" afterPath="$PROJECT_DIR$/correlation_selector.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/correlation_table_NHANES_NHANES2021_2023_Laboratory_Female_all.xlsx" beforeDir="false" afterPath="$PROJECT_DIR$/correlation_table_NHANES_NHANES2021_2023_Laboratory_Female_all.xlsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dataset_info.py" beforeDir="false" afterPath="$PROJECT_DIR$/dataset_info.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/features.py" beforeDir="false" afterPath="$PROJECT_DIR$/features.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/fill_empty.py" beforeDir="false" afterPath="$PROJECT_DIR$/fill_empty.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/plot_complex.py" beforeDir="false" afterPath="$PROJECT_DIR$/plot_complex.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -48,19 +36,19 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Python.cluster_biological_age_estimator.executor&quot;: &quot;Run&quot;,
-    &quot;Python.open_nhanes.executor&quot;: &quot;Run&quot;,
-    &quot;Python.tolik.executor&quot;: &quot;Debug&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;G:/Мій диск/Аспірантура/Наукова робота/МАТЕРІАЛИ ДЛЯ ДИСЕРТАЦІЇ/Кластеризація/Cluster analysis/GClustering&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Python.cluster_biological_age_estimator.executor": "Debug",
+    "Python.open_nhanes.executor": "Run",
+    "Python.tolik.executor": "Debug",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "G:/Мій диск/Аспірантура/Наукова робота/МАТЕРІАЛИ ДЛЯ ДИСЕРТАЦІЇ/Кластеризація/Cluster analysis/GClustering",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="MoveFile.RECENT_KEYS">
       <recent name="G:\Мій диск\Аспірантура\Наукова робота\МАТЕРІАЛИ ДЛЯ ДИСЕРТАЦІЇ\Кластеризація\Cluster analysis\GClustering\NHANES" />
@@ -178,7 +166,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>2001</line>
+          <line>2003</line>
           <option name="timeStamp" value="19" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
@@ -188,18 +176,23 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/correlation_selector.py</url>
-          <line>167</line>
+          <line>166</line>
           <option name="timeStamp" value="26" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/correlation_selector.py</url>
-          <line>182</line>
+          <line>181</line>
           <option name="timeStamp" value="27" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
-          <line>1702</line>
+          <line>1704</line>
           <option name="timeStamp" value="35" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/cluster_biological_age_estimator.py</url>
+          <line>2786</line>
+          <option name="timeStamp" value="36" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

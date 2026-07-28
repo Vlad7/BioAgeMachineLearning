@@ -54,7 +54,7 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
 """
 
 class CorrelationSelector(BaseEstimator, TransformerMixin):
-    def  __init__(self, high_correlation_features=None, method="spearman", age_col="age", is_complete_case=False, fold = "Simple", distribution_normality_check=False, print_correlations=True, multicolinearity_threshold=0.8, is_remove_multicolinearity=True, language="english", treshold=0.75, outliers_removal_method=di.OutliersRemovalMethod.Without, is_shap=False):
+    def  __init__(self, high_correlation_features=None, method="spearman", age_col="age", is_complete_case=False, fold = "Simple", distribution_normality_check=False, print_correlations=True, multicolinearity_threshold=0.8, is_remove_multicolinearity=True, language="english", outliers_removal_method=di.OutliersRemovalMethod.Without, is_shap=False):
         """
 
         :param high_correlation_features: кількість найвищих кореляцій біомаркерів, що відбираються. None, якщо всі.
@@ -76,7 +76,6 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
         self.multicolinearity_threshold = multicolinearity_threshold
         self.is_remove_multicolinearity = is_remove_multicolinearity
         self.language = language
-        self.tresh = treshold
         self.outliers_removal_method = outliers_removal_method
         self.is_shap = is_shap
 
@@ -581,6 +580,7 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
 
         X = X[cols] #Міняються місцями стовпці, хоча і співпадають train та test
 
+        """
         missing_fraction = X.isna().mean()  # Mean of True values
         print("До видалення пропусків")
         print(len(X.columns))
@@ -613,7 +613,7 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
                                                                  #.groupby(...)Groups rows by their missing count.Example groups: "0 missing", "1 missing".
                                                                  # ['age']Isolates the target column for analysis..
                                                                  #describe()  Generates summary statistics for each group.Includes count, mean, std, and percentiles.
-
+        """
         """
         import outliers_processing as op
         if outliers_removal_method == di.OutliersRemovalMethod.IQR_before_pipeline:
@@ -631,5 +631,3 @@ class CorrelationSelector(BaseEstimator, TransformerMixin):
         return self.results
     def get_correlations(self):
         return self.selected_features_
-    def get_removed_rows_indexes(self):
-        return self.rows_to_drop
